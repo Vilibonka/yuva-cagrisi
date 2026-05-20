@@ -7,3 +7,8 @@ export function getRedirectTarget(value?: string | string[], fallback = '/') {
 
   return target;
 }
+
+export function getPostAuthRedirectTarget(role?: string | null, redirectTo?: string | string[]) {
+  if (role === 'ADMIN') return '/admin';
+  return getRedirectTarget(redirectTo);
+}

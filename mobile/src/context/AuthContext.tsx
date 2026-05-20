@@ -17,8 +17,8 @@ interface AuthContextValue {
   accessToken: string | null;
   isAuthenticated: boolean;
   isLoading: boolean;
-  signIn: (email: string, password: string) => Promise<void>;
-  signUp: (payload: RegisterPayload) => Promise<void>;
+  signIn: (email: string, password: string) => Promise<AuthSession>;
+  signUp: (payload: RegisterPayload) => Promise<AuthSession>;
   logout: () => Promise<void>;
   setSession: (session: AuthSession) => Promise<void>;
   updateUser: (nextUser: User) => Promise<void>;
@@ -50,20 +50,24 @@ export function AuthProvider({ children }: PropsWithChildren) {
 
   const signIn = useCallback(async (email: string, password: string) => {
     const { data } = await api.post('/auth/login', { email, password });
-    await setSession({
+    const session: AuthSession = {
       user: data.user,
       accessToken: data.accessToken,
       refreshToken: data.refreshToken,
-    });
+    };
+    await setSession(session);
+    return session;
   }, [setSession]);
 
   const signUp = useCallback(async (payload: RegisterPayload) => {
     const { data } = await api.post('/auth/register', payload);
-    await setSession({
+    const session: AuthSession = {
       user: data.user,
       accessToken: data.accessToken,
       refreshToken: data.refreshToken,
-    });
+    };
+    await setSession(session);
+    return session;
   }, [setSession]);
 
   const logout = useCallback(async () => {

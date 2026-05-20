@@ -263,6 +263,7 @@ export default function PostDetailScreen() {
   }
 
   const images = post.images || [];
+  const isAdmin = user?.role === 'ADMIN';
   const isOwner = isAuthenticated && user?.id === (post.owner?.id || post.ownerUserId);
   const isActivePost = post.status === 'ACTIVE' || !post.status;
 
@@ -285,7 +286,7 @@ export default function PostDetailScreen() {
             </View>
             <Text style={styles.title}>{post.title}</Text>
           </View>
-          {!isOwner ? (
+          {!isOwner && !isAdmin ? (
             <Pressable style={[styles.favorite, isFavorite && styles.favoriteActive]} onPress={toggleFavorite}>
               <Heart color={isFavorite ? '#fff' : colors.danger} fill={isFavorite ? '#fff' : 'transparent'} size={22} />
             </Pressable>
@@ -315,17 +316,24 @@ export default function PostDetailScreen() {
       <Section title="İlan Sahibi">
         <Text style={styles.ownerName}>{post.owner?.fullName || 'İlan sahibi'}</Text>
         <Text style={styles.ownerMeta}>{post.owner?.email || ''}</Text>
-        {!isOwner ? (
+        {!isOwner && !isAdmin ? (
           <>
             <Button title="Mesaj Gönder" icon={<MessageCircle color="#fff" size={18} />} onPress={startConversation} />
             <Button title="İlanı Şikayet Et" variant="ghost" icon={<AlertTriangle color={colors.primaryDark} size={18} />} onPress={() => setReportOpen(true)} />
           </>
+        ) : isAdmin ? (
+          <Button title="Yönetim Paneline Dön" variant="secondary" onPress={() => router.push('/admin' as never)} />
         ) : (
           <Badge label="Bu ilan sana ait" tone="blue" />
         )}
       </Section>
 
-      {isOwner ? (
+      {isAdmin ? (
+        <Section title="Yönetim">
+          <Text style={styles.description}>Admin olarak ilanları ve şikayetleri yönetim panelinden denetleyebilirsin.</Text>
+          <Button title="Yönetim Paneli" onPress={() => router.push('/admin' as never)} />
+        </Section>
+      ) : isOwner ? (
         <>
           <Section title="İlan Yönetimi">
             <Text style={styles.description}>İlanın son durumunu ve gelen başvuruları buradan yönetebilirsin.</Text>

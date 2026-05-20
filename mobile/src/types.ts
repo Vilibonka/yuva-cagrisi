@@ -170,3 +170,32 @@ export interface NotificationItem {
   isRead?: boolean;
   createdAt?: string;
 }
+
+export interface AdminUser {
+  id: string;
+  fullName: string;
+  email: string;
+  isActive: boolean;
+  role: string;
+  createdAt: string;
+}
+
+export interface AdminPost {
+  id: string;
+  title: string;
+  status: PostStatus | string;
+  createdAt: string;
+  pet: { name?: string | null; species: Species | string };
+  owner: { fullName: string; email: string };
+  city: { name: string };
+}
+
+export interface AdminReport {
+  id: string;
+  reason: ReportReason | string;
+  description?: string | null;
+  status: 'OPEN' | 'REVIEWED' | 'DISMISSED' | 'REMOVED' | string;
+  createdAt: string;
+  post?: { id: string; title: string; status: string } | null;
+  reportedBy?: { id: string; fullName: string } | null;
+}
