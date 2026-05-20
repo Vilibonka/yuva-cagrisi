@@ -3,7 +3,7 @@ import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'rea
 import { router } from 'expo-router';
 import { Bell, CheckCheck } from 'lucide-react-native';
 
-import { Badge, EmptyState, ErrorState, LoadingState, colors } from '@/components/Design';
+import { Badge, EmptyState, ErrorState, SkeletonList, colors, useToast } from '@/components/Design';
 import { useAuth } from '@/context/AuthContext';
 import { useSocket } from '@/hooks/useSocket';
 import api from '@/lib/api';
@@ -12,7 +12,8 @@ import { formatTimeAgo, notificationTypeLabels } from '@/lib/labels';
 import { NotificationItem } from '@/types';
 
 export default function NotificationsScreen() {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading, user } = useAuth();
+  const { showToast } = useToast();
   const { socket } = useSocket(isAuthenticated);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -21,13 +22,17 @@ export default function NotificationsScreen() {
   const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (!isLoading && user?.role === 'ADMIN') {
+      router.replace('/admin' as never);
+      return;
+    }
     if (!isLoading && !isAuthenticated) {
       router.replace({ pathname: '/login', params: { redirectTo: '/notifications' } });
     }
-  }, [isAuthenticated, isLoading]);
+  }, [isAuthenticated, isLoading, user?.role]);
 
   const load = useCallback(async () => {
-    if (!isAuthenticated) return;
+    if (!isAuthenticated || user?.role === 'ADMIN') return;
 
     const [notificationsRes, countRes] = await Promise.all([
       api.get<NotificationItem[]>('/notifications'),
@@ -42,7 +47,7 @@ export default function NotificationsScreen() {
       setUnreadCount(0);
       setNotifications((current) => current.map((item) => ({ ...item, isRead: true })));
     }
-  }, [isAuthenticated]);
+  }, [isAuthenticated, user?.role]);
 
   const loadScreen = useCallback(
     async ({ withLoading = false }: { withLoading?: boolean } = {}) => {
@@ -94,12 +99,16 @@ export default function NotificationsScreen() {
       setUnreadCount(0);
       setNotifications((current) => current.map((item) => ({ ...item, isRead: true })));
     } catch (error) {
-      setLoadError(getApiErrorMessage(error, 'Bildirimler güncellenemedi.'));
+      showToast({
+        title: 'Bildirimler güncellenemedi',
+        description: getApiErrorMessage(error, 'Lütfen tekrar dene.'),
+        tone: 'error',
+      });
     }
   };
 
-  if (isLoading || loading) {
-    return <LoadingState label="Bildirimler yükleniyor..." />;
+  if (isLoading || loading || user?.role === 'ADMIN') {
+    return <SkeletonList variant="row" count={6} withHeader />;
   }
 
   if (loadError) {

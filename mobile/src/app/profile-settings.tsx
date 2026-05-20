@@ -8,11 +8,11 @@ import { Camera, User as UserIcon } from 'lucide-react-native';
 import { z } from 'zod';
 
 import { CitySelect } from '@/components/CitySelect';
-import { Button, Field, LoadingState, Section, colors } from '@/components/Design';
+import { Button, Field, LoadingState, Notice, Section, colors, useToast } from '@/components/Design';
 import { useAuth } from '@/context/AuthContext';
 import api from '@/lib/api';
 import { buildImageUrl } from '@/lib/config';
-import { getApiErrorMessage } from '@/lib/errors';
+import { getApiErrorMessage, getApiFieldError } from '@/lib/errors';
 import { emptyToUndefined, fullNamePattern, optionalPhoneField, optionalTrimmedText } from '@/lib/validation';
 import { User } from '@/types';
 
@@ -44,11 +44,14 @@ const defaults: SettingsFormValues = {
 
 export default function ProfileSettingsScreen() {
   const { user, isAuthenticated, isLoading, updateUser } = useAuth();
+  const { showToast } = useToast();
   const [avatarUploading, setAvatarUploading] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
   const {
     control,
     handleSubmit,
     reset,
+    setError,
     formState: { errors, isSubmitting },
   } = useForm<SettingsFormValues>({
     defaultValues: defaults,
@@ -57,10 +60,14 @@ export default function ProfileSettingsScreen() {
   });
 
   useEffect(() => {
+    if (!isLoading && user?.role === 'ADMIN') {
+      router.replace('/admin' as never);
+      return;
+    }
     if (!isLoading && !isAuthenticated) {
       router.replace({ pathname: '/login', params: { redirectTo: '/profile-settings' } });
     }
-  }, [isAuthenticated, isLoading]);
+  }, [isAuthenticated, isLoading, user?.role]);
 
   useEffect(() => {
     if (!user) return;
@@ -77,7 +84,7 @@ export default function ProfileSettingsScreen() {
   }, [reset, user]);
 
   useEffect(() => {
-    if (isLoading || !isAuthenticated) return;
+    if (isLoading || !isAuthenticated || user?.role === 'ADMIN') return;
 
     let active = true;
 
@@ -101,9 +108,10 @@ export default function ProfileSettingsScreen() {
     return () => {
       active = false;
     };
-  }, [isAuthenticated, isLoading, reset, updateUser]);
+  }, [isAuthenticated, isLoading, reset, updateUser, user?.role]);
 
   const submit = handleSubmit(async (values) => {
+    setFormError(null);
     try {
       const { data } = await api.patch<User>('/users/me', {
         fullName: values.fullName.trim(),
@@ -116,10 +124,15 @@ export default function ProfileSettingsScreen() {
       });
 
       await updateUser({ ...user, ...data });
-      Alert.alert('Profil güncellendi', 'Bilgilerin kaydedildi.');
+      showToast({ title: 'Profil güncellendi', description: 'Bilgilerin kaydedildi.', tone: 'success' });
       router.replace('/profile');
     } catch (error) {
-      Alert.alert('Profil güncellenemedi', getApiErrorMessage(error, 'Lütfen tekrar dene.'));
+      const phoneError = getApiFieldError(error, 'contactPhone');
+      if (phoneError) {
+        setError('contactPhone', { type: 'server', message: phoneError });
+      } else {
+        setFormError(getApiErrorMessage(error, 'Lütfen tekrar dene.'));
+      }
     }
   });
 
@@ -157,15 +170,19 @@ export default function ProfileSettingsScreen() {
       });
 
       await updateUser(data);
-      Alert.alert('Fotoğraf güncellendi', 'Profil fotoğrafın kaydedildi.');
+      showToast({ title: 'Fotoğraf güncellendi', description: 'Profil fotoğrafın kaydedildi.', tone: 'success' });
     } catch (error) {
-      Alert.alert('Fotoğraf güncellenemedi', getApiErrorMessage(error, 'Lütfen tekrar dene.'));
+      showToast({
+        title: 'Fotoğraf güncellenemedi',
+        description: getApiErrorMessage(error, 'Lütfen tekrar dene.'),
+        tone: 'error',
+      });
     } finally {
       setAvatarUploading(false);
     }
   };
 
-  if (isLoading || !isAuthenticated) {
+  if (isLoading || !isAuthenticated || user?.role === 'ADMIN') {
     return <LoadingState label="Profil bilgileri hazırlanıyor..." />;
   }
 
@@ -199,6 +216,7 @@ export default function ProfileSettingsScreen() {
         </Section>
 
         <Section>
+          {formError ? <Notice title="Profil güncellenemedi" description={formError} tone="error" /> : null}
           <Controller
             control={control}
             name="fullName"

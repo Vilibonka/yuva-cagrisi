@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 
-import { EmptyState, ErrorState, LoadingState, colors } from '@/components/Design';
+import { EmptyState, ErrorState, SkeletonList, colors } from '@/components/Design';
 import { useAuth } from '@/context/AuthContext';
 import api from '@/lib/api';
 import { getApiErrorMessage } from '@/lib/errors';
@@ -17,14 +17,18 @@ export default function MessagesScreen() {
   const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (!isLoading && user?.role === 'ADMIN') {
+      router.replace('/admin' as never);
+      return;
+    }
     if (!isLoading && !isAuthenticated) router.replace({ pathname: '/login', params: { redirectTo: '/messages' } });
-  }, [isAuthenticated, isLoading]);
+  }, [isAuthenticated, isLoading, user?.role]);
 
   const load = useCallback(async () => {
-    if (!isAuthenticated) return;
+    if (!isAuthenticated || user?.role === 'ADMIN') return;
     const { data } = await api.get<Conversation[]>('/conversations');
     setConversations(data);
-  }, [isAuthenticated]);
+  }, [isAuthenticated, user?.role]);
 
   const loadScreen = useCallback(
     async ({ withLoading = false }: { withLoading?: boolean } = {}) => {
@@ -51,7 +55,7 @@ export default function MessagesScreen() {
     setRefreshing(false);
   };
 
-  if (isLoading || loading) return <LoadingState label="Mesajlar yükleniyor..." />;
+  if (isLoading || loading || user?.role === 'ADMIN') return <SkeletonList variant="row" count={6} />;
 
   if (loadError) {
     return <ErrorState title="Mesajlar açılamadı" description={loadError} onRetry={() => loadScreen({ withLoading: true })} />;

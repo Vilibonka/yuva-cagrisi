@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 
 import {
@@ -8,7 +7,7 @@ import {
   listingValuesFromPost,
   ListingFormValues,
 } from '@/components/ListingForm';
-import { ErrorState, LoadingState } from '@/components/Design';
+import { ErrorState, LoadingState, useToast } from '@/components/Design';
 import { useAuth } from '@/context/AuthContext';
 import api from '@/lib/api';
 import { getApiErrorMessage } from '@/lib/errors';
@@ -17,15 +16,20 @@ import { PetPost } from '@/types';
 export default function EditListingScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { isAuthenticated, isLoading, user } = useAuth();
+  const { showToast } = useToast();
   const [post, setPost] = useState<PetPost | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (!isLoading && user?.role === 'ADMIN') {
+      router.replace('/admin' as never);
+      return;
+    }
     if (!isLoading && !isAuthenticated) {
       router.replace({ pathname: '/login', params: { redirectTo: id ? `/listings/edit/${id}` : '/my-listings' } });
     }
-  }, [id, isAuthenticated, isLoading]);
+  }, [id, isAuthenticated, isLoading, user?.role]);
 
   const load = useCallback(async () => {
     if (!id || !isAuthenticated) return;
@@ -61,10 +65,14 @@ export default function EditListingScreen() {
       await api.patch(`/pet-posts/${id}`, payload, {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
-      Alert.alert('İlan güncellendi', 'Değişikliklerin kaydedildi.');
+      showToast({ title: 'İlan güncellendi', description: 'Değişikliklerin kaydedildi.', tone: 'success' });
       router.replace({ pathname: '/post/[id]', params: { id } });
     } catch (error) {
-      Alert.alert('İlan güncellenemedi', getApiErrorMessage(error, 'Lütfen tekrar dene.'));
+      showToast({
+        title: 'İlan güncellenemedi',
+        description: getApiErrorMessage(error, 'Lütfen tekrar dene.'),
+        tone: 'error',
+      });
     }
   };
 

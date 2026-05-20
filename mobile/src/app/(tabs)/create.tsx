@@ -1,21 +1,25 @@
 import React, { useEffect } from 'react';
-import { Alert } from 'react-native';
 import { router } from 'expo-router';
 
 import { appendListingFormData, ListingForm, ListingFormValues } from '@/components/ListingForm';
-import { LoadingState } from '@/components/Design';
+import { LoadingState, useToast } from '@/components/Design';
 import { useAuth } from '@/context/AuthContext';
 import api from '@/lib/api';
 import { getApiErrorMessage } from '@/lib/errors';
 
 export default function CreatePostScreen() {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading, user } = useAuth();
+  const { showToast } = useToast();
 
   useEffect(() => {
+    if (!isLoading && user?.role === 'ADMIN') {
+      router.replace('/admin' as never);
+      return;
+    }
     if (!isLoading && !isAuthenticated) {
       router.replace({ pathname: '/login', params: { redirectTo: '/create' } });
     }
-  }, [isAuthenticated, isLoading]);
+  }, [isAuthenticated, isLoading, user?.role]);
 
   const submit = async (values: ListingFormValues) => {
     const payload = new FormData();
@@ -25,14 +29,18 @@ export default function CreatePostScreen() {
       await api.post('/pet-posts', payload, {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
-      Alert.alert('İlan yayınlandı', 'Dostumuz artık listede görünüyor.');
+      showToast({ title: 'İlan yayınlandı', description: 'Dostumuz artık listede görünüyor.', tone: 'success' });
       router.replace('/');
     } catch (error) {
-      Alert.alert('İlan oluşturulamadı', getApiErrorMessage(error, 'Lütfen tekrar dene.'));
+      showToast({
+        title: 'İlan oluşturulamadı',
+        description: getApiErrorMessage(error, 'Lütfen tekrar dene.'),
+        tone: 'error',
+      });
     }
   };
 
-  if (isLoading || !isAuthenticated) {
+  if (isLoading || !isAuthenticated || user?.role === 'ADMIN') {
     return <LoadingState label="Hesap kontrol ediliyor..." />;
   }
 
