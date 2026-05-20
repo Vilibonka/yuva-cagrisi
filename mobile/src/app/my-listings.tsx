@@ -3,7 +3,7 @@ import { FlatList, Image, Pressable, RefreshControl, StyleSheet, Text, View } fr
 import { router } from 'expo-router';
 import { Clock3, Eye, Image as ImageIcon, MapPin, Pencil, PlusSquare, Users } from 'lucide-react-native';
 
-import { Badge, Button, EmptyState, ErrorState, LoadingState, colors } from '@/components/Design';
+import { Badge, Button, EmptyState, ErrorState, SkeletonList, colors } from '@/components/Design';
 import { useAuth } from '@/context/AuthContext';
 import api from '@/lib/api';
 import { buildImageUrl } from '@/lib/config';
@@ -21,7 +21,7 @@ const filterOptions: { key: FilterKey; label: string }[] = [
 ];
 
 export default function MyListingsScreen() {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading, user } = useAuth();
   const [posts, setPosts] = useState<PetPost[]>([]);
   const [filter, setFilter] = useState<FilterKey>('ALL');
   const [loading, setLoading] = useState(true);
@@ -29,16 +29,20 @@ export default function MyListingsScreen() {
   const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (!isLoading && user?.role === 'ADMIN') {
+      router.replace('/admin' as never);
+      return;
+    }
     if (!isLoading && !isAuthenticated) {
       router.replace({ pathname: '/login', params: { redirectTo: '/my-listings' } });
     }
-  }, [isAuthenticated, isLoading]);
+  }, [isAuthenticated, isLoading, user?.role]);
 
   const load = useCallback(async () => {
-    if (!isAuthenticated) return;
+    if (!isAuthenticated || user?.role === 'ADMIN') return;
     const { data } = await api.get<PetPost[]>('/pet-posts/my');
     setPosts(data);
-  }, [isAuthenticated]);
+  }, [isAuthenticated, user?.role]);
 
   const loadScreen = useCallback(
     async ({ withLoading = false }: { withLoading?: boolean } = {}) => {
@@ -79,8 +83,8 @@ export default function MyListingsScreen() {
     [posts],
   );
 
-  if (isLoading || loading) {
-    return <LoadingState label="İlanların yükleniyor..." />;
+  if (isLoading || loading || user?.role === 'ADMIN') {
+    return <SkeletonList variant="post" count={3} withHeader />;
   }
 
   if (loadError) {

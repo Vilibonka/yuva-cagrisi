@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, StyleSheet, Text } from 'react-native';
 import { router } from 'expo-router';
 
-import { Badge, EmptyState, ErrorState, LoadingState, colors } from '@/components/Design';
+import { Badge, EmptyState, ErrorState, SkeletonList, colors } from '@/components/Design';
 import { useAuth } from '@/context/AuthContext';
 import api from '@/lib/api';
 import { getApiErrorMessage } from '@/lib/errors';
@@ -10,21 +10,25 @@ import { formatDate, requestStatusLabels } from '@/lib/labels';
 import { AdoptionRequest } from '@/types';
 
 export default function RequestsScreen() {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading, user } = useAuth();
   const [requests, setRequests] = useState<AdoptionRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (!isLoading && user?.role === 'ADMIN') {
+      router.replace('/admin' as never);
+      return;
+    }
     if (!isLoading && !isAuthenticated) router.replace({ pathname: '/login', params: { redirectTo: '/requests' } });
-  }, [isAuthenticated, isLoading]);
+  }, [isAuthenticated, isLoading, user?.role]);
 
   const load = useCallback(async () => {
-    if (!isAuthenticated) return;
+    if (!isAuthenticated || user?.role === 'ADMIN') return;
     const { data } = await api.get<AdoptionRequest[]>('/adoption-requests/my');
     setRequests(data);
-  }, [isAuthenticated]);
+  }, [isAuthenticated, user?.role]);
 
   const loadScreen = useCallback(
     async ({ withLoading = false }: { withLoading?: boolean } = {}) => {
@@ -51,7 +55,7 @@ export default function RequestsScreen() {
     setRefreshing(false);
   };
 
-  if (isLoading || loading) return <LoadingState label="Başvurular yükleniyor..." />;
+  if (isLoading || loading || user?.role === 'ADMIN') return <SkeletonList variant="row" count={5} />;
 
   if (loadError) {
     return <ErrorState title="Başvurular açılamadı" description={loadError} onRetry={() => loadScreen({ withLoading: true })} />;
