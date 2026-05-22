@@ -8,22 +8,14 @@ import {
   Heart, Phone, FileText, ChevronDown, ChevronUp,
   Loader2, CheckCircle2, XCircle, Clock, AlertCircle,
 } from 'lucide-react';
-import api, { buildMediaUrl } from '@/api';
-import { getStoredUser } from '@/lib/auth';
+import { buildMediaUrl } from '@/api';
+import { useAuth } from '@/context/AuthContext';
+import { adoptionService, AdoptionRequest, RequestStatus } from '@/services/adoptionService';
+import { formatDate } from '@/lib/dates';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
-type RequestStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED';
 type FilterKey = 'ALL' | RequestStatus;
-
-interface StatusHistoryItem {
-  id: number;
-  oldStatus: RequestStatus | null;
-  newStatus: RequestStatus;
-  changedAt: string;
-  note?: string | null;
-  changedBy?: { fullName: string } | null;
-}
 
 interface PostImage {
   imageUrl: string;
@@ -37,23 +29,6 @@ interface Post {
   images?: PostImage[];
 }
 
-interface AdoptionRequest {
-  id: number;
-  postId: number;
-  status: RequestStatus;
-  message: string;
-  housingType?: string;
-  hasOtherPets: boolean;
-  hasChildren: boolean;
-  contactPhone?: string;
-  experienceWithPets?: string;
-  whyAdopt?: string;
-  createdAt: string;
-  reviewedAt?: string;
-  post?: Post;
-  statusHistory?: StatusHistoryItem[];
-}
-
 interface StatusConfigEntry {
   label: string;
   color: string;
@@ -64,13 +39,7 @@ interface StatusConfigEntry {
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-function formatDate(value?: string | null): string {
-  if (!value) return '-';
-  return new Date(value).toLocaleDateString('tr-TR', {
-    day: 'numeric', month: 'long', year: 'numeric',
-    hour: '2-digit', minute: '2-digit',
-  });
-}
+
 
 function getPrimaryImage(post?: Post): PostImage | null {
   return post?.images?.find((img) => img.isPrimary) ?? post?.images?.[0] ?? null;
@@ -94,29 +63,34 @@ const FILTER_TABS: { key: FilterKey; label: string }[] = [
 
 export default function MyRequests() {
   const router = useRouter();
+  const { user, isAuthenticated, isLoading } = useAuth();
   const [requests, setRequests]     = useState<AdoptionRequest[]>([]);
-  const [loading, setLoading]       = useState(true);
+  const [loadingPosts, setLoadingPosts] = useState(true);
   const [error, setError]           = useState<string | null>(null);
   const [expandedId, setExpandedId] = useState<number | null>(null);
   const [filter, setFilter]         = useState<FilterKey>('ALL');
 
   useEffect(() => {
-    const currentUser = getStoredUser();
-    if (!currentUser) { router.replace('/login'); return; }
+    if (isLoading) return;
+
+    if (!isAuthenticated) {
+      router.replace('/login');
+      return;
+    }
 
     (async () => {
       try {
-        const { data } = await api.get<AdoptionRequest[]>('/adoption-requests/my');
+        const data = await adoptionService.getMyRequests();
         setRequests(data);
       } catch (err: unknown) {
         const e = err as { response?: { data?: { message?: string | string[] } } };
         const msg = e.response?.data?.message;
         setError(Array.isArray(msg) ? msg.join(', ') : msg ?? 'Başvurularınız yüklenemedi.');
       } finally {
-        setLoading(false);
+        setLoadingPosts(false);
       }
     })();
-  }, [router]);
+  }, [router, isAuthenticated, isLoading]);
 
   const filteredRequests = filter === 'ALL'
     ? requests
@@ -131,7 +105,7 @@ export default function MyRequests() {
   };
 
   // ── Loading ──────────────────────────────────────────────────────────────────
-  if (loading) {
+  if (isLoading || loadingPosts) {
     return (
       <div className="flex min-h-[calc(100vh-80px)] w-full items-center justify-center relative overflow-hidden">
         <div className="absolute inset-0 -z-10">

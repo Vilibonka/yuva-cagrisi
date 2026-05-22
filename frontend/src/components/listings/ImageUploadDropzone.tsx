@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useState, useMemo, useRef, useEffect } from "react";
 import { UploadCloud, X, ImagePlus, Star } from "lucide-react";
 import { buildMediaUrl } from "@/api";
 
@@ -21,25 +21,33 @@ export function ImageUploadDropzone({ onFilesChange, onKeptImagesChange, maxFile
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [keptImages, setKeptImages] = useState<ExistingImage[]>(initialImages);
 
-  // Initialize kept images when prop changes (for data fetching)
-  React.useEffect(() => {
-    setKeptImages(initialImages);
-    if (onKeptImagesChange) {
-      onKeptImagesChange(initialImages.map(img => img.url));
+  // Sync kept images only when initialImages content actually changes (not just reference)
+  const prevInitialRef = useRef<ExistingImage[]>([]);
+  useEffect(() => {
+    const prev = prevInitialRef.current;
+    const changed =
+      prev.length !== initialImages.length ||
+      initialImages.some((img, i) => img.id !== prev[i]?.id || img.url !== prev[i]?.url);
+    if (changed) {
+      prevInitialRef.current = initialImages;
+      setKeptImages(initialImages);
+      if (onKeptImagesChange) {
+        onKeptImagesChange(initialImages.map((img) => img.url));
+      }
     }
-  }, [initialImages]);
+  });
 
-  // Derived previews
-  const previews = [
-    ...keptImages.map((img) => img.url),
-    ...selectedFiles.map((file) => {
-      // Using a small hack to cache object URLs to avoid recreation
+  // Derived previews — object URLs are created once per file and revoked on removal
+  const selectedPreviews = useMemo(() => {
+    return selectedFiles.map((file) => {
       if (!(file as any)._preview) {
         (file as any)._preview = URL.createObjectURL(file);
       }
-      return (file as any)._preview;
-    })
-  ];
+      return (file as any)._preview as string;
+    });
+  }, [selectedFiles]);
+
+  const previews = [...keptImages.map((img) => img.url), ...selectedPreviews];
 
   const handleFiles = (newFiles: FileList | null) => {
     if (!newFiles) return;

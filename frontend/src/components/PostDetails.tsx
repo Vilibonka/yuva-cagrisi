@@ -1,31 +1,34 @@
-"use client";
+'use client';
+
 import React, { useCallback, useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import {
-  AlertTriangle, Bone, CheckCircle2, Info, MapPin,
-  MessageSquare, Phone, User, XCircle, Clock3, PawPrint, Shield,
-  ChevronLeft, Loader2, Calendar, Heart, Home, ChevronDown, FileText, AlertCircle, Users,
+  AlertTriangle, CheckCircle2, MapPin,
+  Phone, XCircle, Calendar, Heart, Home, ChevronDown, FileText, AlertCircle, Users,
+  ChevronLeft, Loader2, Clock3, Shield, PawPrint, Bone, User
 } from 'lucide-react';
-import api, { buildMediaUrl } from '@/api';
+import api from '@/api';
 import RequestStatusBadge from '@/components/RequestStatusBadge';
 import RequestStatusTimeline from '@/components/RequestStatusTimeline';
-import { getStoredUser } from '@/lib/auth';
-import Chat from './Chat';
 import ReportModal from './ReportModal';
+import { formatDate } from '@/lib/dates';
+import { useAuth } from '@/context/AuthContext';
+import { petPostService, PetPost } from '@/services/petPostService';
+import { adoptionService, AdoptionRequest, RequestStatus } from '@/services/adoptionService';
 
-function formatDate(value) {
-  if (!value) {
-    return '-';
-  }
+// Extracted Components
+import PostImageGallery from './posts/PostImageGallery';
+import AnimalInfoCard from './posts/AnimalInfoCard';
+import OwnerInfoCard from './posts/OwnerInfoCard';
 
-  return new Date(value).toLocaleString('tr-TR');
+interface PetFactItemProps {
+  icon: React.ReactNode;
+  label: string;
+  value: string | null | undefined;
+  color?: string;
 }
 
-function getPrimaryImage(post) {
-  return post?.images?.find((image) => image.isPrimary) || post?.images?.[0] || null;
-}
-
-function PetFactItem({ icon, label, value, color }) {
+function PetFactItem({ icon, label, value, color }: PetFactItemProps) {
   return (
     <div className={`flex items-center gap-3 p-3 rounded-2xl border border-gray-100 ${color || 'bg-gray-50'}`}>
       <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-white shadow-sm shrink-0">
@@ -39,7 +42,13 @@ function PetFactItem({ icon, label, value, color }) {
   );
 }
 
-function RequestFact({ icon, label, value }) {
+interface RequestFactProps {
+  icon: React.ReactNode;
+  label: string;
+  value: string | null | undefined;
+}
+
+function RequestFact({ icon, label, value }: RequestFactProps) {
   return (
     <div className="flex items-center gap-4 p-4 rounded-2xl bg-white ring-1 ring-gray-100 transition-all hover:ring-orange-200 group">
       <div className="h-10 w-10 rounded-xl bg-orange-50 text-orange-600 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
@@ -53,7 +62,13 @@ function RequestFact({ icon, label, value }) {
   );
 }
 
-function SidebarSpec({ icon, label, value }) {
+interface SidebarSpecProps {
+  icon: React.ReactNode;
+  label: string;
+  value: string | null | undefined;
+}
+
+function SidebarSpec({ icon, label, value }: SidebarSpecProps) {
   return (
     <div className="flex items-center justify-between py-4 group">
       <div className="flex items-center gap-3">
@@ -67,34 +82,28 @@ function SidebarSpec({ icon, label, value }) {
   );
 }
 
-const speciesMap = { DOG: '🐕 Köpek', CAT: '🐈 Kedi', BIRD: '🐦 Kuş', RABBIT: '🐇 Tavşan', OTHER: '🐾 Diğer' };
-const genderMap = { MALE: 'Erkek', FEMALE: 'Dişi' };
-const sizeMap = { SMALL: 'Küçük', MEDIUM: 'Orta', LARGE: 'Büyük' };
-const housingTypeMap = { DETACHED: 'Müstakil', APARTMENT: 'Apartman', OTHER: 'Diğer' };
-const statusLabel = { ACTIVE: 'Aktif', ADOPTED: 'Sahiplendirildi', CLOSED: 'Kapatıldı' };
-const statusColor = { ACTIVE: 'bg-emerald-50 text-emerald-700 ring-emerald-200', ADOPTED: 'bg-blue-50 text-blue-700 ring-blue-200', CLOSED: 'bg-gray-100 text-gray-600 ring-gray-200' };
+const speciesMap: Record<string, string> = { DOG: '🐕 Köpek', CAT: '🐈 Kedi', BIRD: '🐦 Kuş', RABBIT: '🐇 Tavşan', OTHER: '🐾 Diğer' };
+const genderMap: Record<string, string> = { MALE: 'Erkek', FEMALE: 'Dişi' };
+const sizeMap: Record<string, string> = { SMALL: 'Küçük', MEDIUM: 'Orta', LARGE: 'Büyük' };
+const housingTypeMap: Record<string, string> = { DETACHED: 'Müstakil', APARTMENT: 'Apartman', OTHER: 'Diğer' };
+const statusLabel: Record<string, string> = { ACTIVE: 'Aktif', ADOPTED: 'Sahiplendirildi', CLOSED: 'Kapatıldı' };
 
 export default function PostDetails() {
   const params = useParams();
   const router = useRouter();
   const postId = Array.isArray(params?.id) ? params.id[0] : params?.id;
+  const { user: currentUser } = useAuth();
 
-  const [post, setPost] = useState(null);
-  const [currentUser, setCurrentUser] = useState(null);
-  const [authResolved, setAuthResolved] = useState(false);
-  const [myRequest, setMyRequest] = useState(null);
-  const [ownerRequests, setOwnerRequests] = useState([]);
+  const [post, setPost] = useState<PetPost | null>(null);
+  const [myRequest, setMyRequest] = useState<AdoptionRequest | null>(null);
+  const [ownerRequests, setOwnerRequests] = useState<AdoptionRequest[]>([]);
   const [loadingPost, setLoadingPost] = useState(true);
   const [loadingRequests, setLoadingRequests] = useState(false);
   const [submittingRequest, setSubmittingRequest] = useState(false);
-  const [updatingPostStatus, setUpdatingPostStatus] = useState(false);
-  const [reviewingRequestId, setReviewingRequestId] = useState(null);
-  const [pageError, setPageError] = useState(null);
-  const [activeImageIndex, setActiveImageIndex] = useState(0);
-  const [actionError, setActionError] = useState(null);
+  const [reviewingRequestId, setReviewingRequestId] = useState<string | number | null>(null);
+  const [pageError, setPageError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [isReportOpen, setIsReportOpen] = useState(false);
-  const [showChat, setShowChat] = useState(false);
-  const [activeConversationId, setActiveConversationId] = useState(null);
   const [loadingChat, setLoadingChat] = useState(false);
   const [formState, setFormState] = useState({
     message: '',
@@ -107,11 +116,6 @@ export default function PostDetails() {
   });
 
   useEffect(() => {
-    setCurrentUser(getStoredUser());
-    setAuthResolved(true);
-  }, []);
-
-  useEffect(() => {
     if (!currentUser?.contactPhone) {
       return;
     }
@@ -119,7 +123,7 @@ export default function PostDetails() {
     setFormState((previous) => (
       previous.contactPhone
         ? previous
-        : { ...previous, contactPhone: currentUser.contactPhone }
+        : { ...previous, contactPhone: currentUser.contactPhone || '' }
     ));
   }, [currentUser]);
 
@@ -132,11 +136,11 @@ export default function PostDetails() {
     setPageError(null);
 
     try {
-      const response = await api.get(`/pet-posts/${postId}`);
-      setPost(response.data);
-    } catch (err) {
+      const data = await petPostService.getPostById(postId);
+      setPost(data);
+    } catch (err: any) {
       const message = err.response?.data?.message;
-      setPageError(Array.isArray(message) ? message.join(', ') : message || 'Ilan yuklenemedi.');
+      setPageError(Array.isArray(message) ? message.join(', ') : message || 'İlan yüklenemedi.');
     } finally {
       setLoadingPost(false);
     }
@@ -151,12 +155,12 @@ export default function PostDetails() {
     setActionError(null);
 
     try {
-      const response = await api.get(`/pet-posts/${postId}/adoption-requests`);
-      setOwnerRequests(response.data);
+      const data = await adoptionService.getPostRequests(postId);
+      setOwnerRequests(data);
       setMyRequest(null);
-    } catch (err) {
+    } catch (err: any) {
       const message = err.response?.data?.message;
-      setActionError(Array.isArray(message) ? message.join(', ') : message || 'Basvurular yuklenemedi.');
+      setActionError(Array.isArray(message) ? message.join(', ') : message || 'Başvurular yüklenemedi.');
     } finally {
       setLoadingRequests(false);
     }
@@ -171,14 +175,12 @@ export default function PostDetails() {
     setActionError(null);
 
     try {
-      const response = await api.get('/adoption-requests/my', {
-        params: { postId },
-      });
-      setMyRequest(response.data[0] || null);
+      const data = await adoptionService.getMyRequests({ postId });
+      setMyRequest(data[0] || null);
       setOwnerRequests([]);
-    } catch (err) {
+    } catch (err: any) {
       const message = err.response?.data?.message;
-      setActionError(Array.isArray(message) ? message.join(', ') : message || 'Basvuru bilgileriniz yuklenemedi.');
+      setActionError(Array.isArray(message) ? message.join(', ') : message || 'Başvuru bilgileriniz yüklenemedi.');
     } finally {
       setLoadingRequests(false);
     }
@@ -200,7 +202,9 @@ export default function PostDetails() {
       return;
     }
 
-    if (currentUser.id === post.ownerUserId) {
+    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+    // @ts-ignore
+    if (currentUser.id === post.ownerUserId || currentUser.id === post.owner?.id) {
       fetchOwnerRequests();
       return;
     }
@@ -208,15 +212,19 @@ export default function PostDetails() {
     fetchMyRequest();
   }, [currentUser, fetchMyRequest, fetchOwnerRequests, post, postId]);
 
-  const handleFormChange = (event) => {
-    const { name, value, type, checked } = event.target;
+  const handleFormChange = (event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
+    const target = event.target;
+    const name = target.name;
+    const value = target.value;
+    const checked = 'checked' in target ? (target as HTMLInputElement).checked : false;
+    const type = target.type;
     setFormState((previous) => ({
       ...previous,
       [name]: type === 'checkbox' ? checked : value,
     }));
   };
 
-  const handleApply = async (event) => {
+  const handleApply = async (event: React.FormEvent) => {
     event.preventDefault();
 
     if (!currentUser) {
@@ -225,7 +233,7 @@ export default function PostDetails() {
     }
 
     if (post?.status !== 'ACTIVE') {
-      setActionError('Bu ilan su anda yeni basvuru kabul etmiyor.');
+      setActionError('Bu ilan şu anda yeni başvuru kabul etmiyor.');
       return;
     }
 
@@ -233,23 +241,23 @@ export default function PostDetails() {
     setActionError(null);
 
     try {
-      const response = await api.post('/adoption-requests', {
-        postId,
+      const data = await adoptionService.sendRequest({
+        postId: Number(postId),
         ...formState,
       });
-      setMyRequest(response.data);
-    } catch (err) {
+      setMyRequest(data);
+    } catch (err: any) {
       const message = err.response?.data?.message;
-      setActionError(Array.isArray(message) ? message.join(', ') : message || 'Basvuru gonderilemedi.');
+      setActionError(Array.isArray(message) ? message.join(', ') : message || 'Başvuru gönderilemedi.');
     } finally {
       setSubmittingRequest(false);
     }
   };
 
-  const handleReview = async (requestId, status) => {
+  const handleReview = async (requestId: string | number, status: RequestStatus) => {
     const confirmationMessage = status === 'APPROVED'
-      ? 'Bu basvuruyu onaylamak istediginize emin misiniz?'
-      : 'Bu basvuruyu reddetmek istediginize emin misiniz?';
+      ? 'Bu başvuruyu onaylamak istediğinize emin misiniz?'
+      : 'Bu başvuruyu reddetmek istediğinize emin misiniz?';
 
     if (!window.confirm(confirmationMessage)) {
       return;
@@ -259,36 +267,33 @@ export default function PostDetails() {
     setActionError(null);
 
     try {
-      await api.patch(`/adoption-requests/${requestId}/status`, { status });
+      await adoptionService.updateRequestStatus(requestId, status);
       await Promise.all([fetchPost(), fetchOwnerRequests()]);
-    } catch (err) {
+    } catch (err: any) {
       const message = err.response?.data?.message;
-      setActionError(Array.isArray(message) ? message.join(', ') : message || 'Basvuru durumu guncellenemedi.');
+      setActionError(Array.isArray(message) ? message.join(', ') : message || 'Başvuru durumu güncellenemedi.');
     } finally {
       setReviewingRequestId(null);
     }
   };
 
-  const handlePostStatusUpdate = async (status) => {
-    const confirmationMessage = status === 'ADOPTED'
-      ? 'Ilani manuel olarak sahiplendirildi durumuna almak istediginize emin misiniz?'
-      : 'Ilani kapatmak istediginize emin misiniz?';
-
-    if (!window.confirm(confirmationMessage)) {
+  const startChat = async () => {
+    if (!currentUser) {
+      router.push('/login');
       return;
     }
-
-    setUpdatingPostStatus(true);
-    setActionError(null);
-
+    setLoadingChat(true);
     try {
-      const response = await api.patch(`/pet-posts/${postId}/status`, { status });
-      setPost(response.data);
-    } catch (err) {
+      // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+      // @ts-ignore
+      const targetUserId = post?.ownerUserId || post?.owner?.id;
+      const res = await api.post('/conversations', { targetUserId, postId: post?.id });
+      router.push(`/messages?conversationId=${res.data.id}`);
+    } catch (err: any) {
       const message = err.response?.data?.message;
-      setActionError(Array.isArray(message) ? message.join(', ') : message || 'Ilan durumu guncellenemedi.');
+      setActionError(Array.isArray(message) ? message.join(', ') : message || 'Sohbet başlatılamadı.');
     } finally {
-      setUpdatingPostStatus(false);
+      setLoadingChat(false);
     }
   };
 
@@ -318,9 +323,9 @@ export default function PostDetails() {
     );
   }
 
-  const primaryImage = getPrimaryImage(post);
-  const imageUrl = buildMediaUrl(primaryImage?.imageUrl);
-  const isOwner = Boolean(currentUser && currentUser.id === post.ownerUserId);
+  // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+  // @ts-ignore
+  const isOwner = Boolean(currentUser && (currentUser.id === post.ownerUserId || currentUser.id === post.owner?.id));
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 py-8">
@@ -333,8 +338,8 @@ export default function PostDetails() {
           Geri Dön
         </button>
         {!isOwner && (
-          <button 
-            onClick={() => { if (!currentUser) { router.push('/login'); return; } setIsReportOpen(true); }} 
+          <button
+            onClick={() => { if (!currentUser) { router.push('/login'); return; } setIsReportOpen(true); }}
             className="flex items-center gap-1.5 text-xs font-black text-gray-400 hover:text-red-500 transition-colors"
           >
             <AlertTriangle className="h-3.5 w-3.5" /> İlanı Bildir
@@ -342,166 +347,77 @@ export default function PostDetails() {
         )}
       </div>
 
+      {actionError && (
+        <div className="mb-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm font-medium text-red-700">
+          {actionError}
+        </div>
+      )}
+
       <div className="grid gap-8 lg:grid-cols-[1fr_380px]">
         {/* Left Column: Gallery & Description */}
         <div className="space-y-8">
           <div className="bg-white rounded-[2.5rem] p-6 shadow-2xl shadow-gray-200/40 ring-1 ring-gray-100 overflow-hidden">
             <h1 className="text-3xl font-black text-gray-900 tracking-tight mb-6">{post.title}</h1>
-            
-            {/* Gallery Viewer */}
-            <div className="space-y-4">
-              <div className="relative aspect-[4/3] rounded-[2rem] bg-[#f8fafc] ring-1 ring-gray-100 overflow-hidden group">
-                 {!post.images || post.images.length === 0 ? (
-                    <div className="flex h-full items-center justify-center">
-                      <PawPrint className="w-20 h-20 text-gray-200" />
-                    </div>
-                 ) : (
-                    <>
-                      <img 
-                        src={buildMediaUrl(post.images[activeImageIndex].imageUrl)} 
-                        alt={post.title}
-                        className="h-full w-full object-contain"
-                      />
-                      <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 flex justify-between px-6 opacity-0 group-hover:opacity-100 transition-opacity">
-                         {post.images.length > 1 && (
-                            <>
-                              <button onClick={() => setActiveImageIndex(prev => prev === 0 ? post.images.length-1 : prev-1)} className="p-3 rounded-2xl bg-white/80 backdrop-blur-md shadow-xl hover:bg-white transition-all"><ChevronLeft className="w-6 h-6 text-gray-900" /></button>
-                              <button onClick={() => setActiveImageIndex(prev => prev === post.images.length-1 ? 0 : prev+1)} className="p-3 rounded-2xl bg-white/80 backdrop-blur-md shadow-xl hover:bg-white transition-all"><ChevronLeft className="w-6 h-6 text-gray-900 rotate-180" /></button>
-                            </>
-                         )}
-                      </div>
-                    </>
-                 )}
-              </div>
-              
-              {/* Thumbnails Row */}
-              {post.images && post.images.length > 1 && (
-                <div className="flex gap-3 overflow-x-auto pb-2 no-scrollbar">
-                  {post.images.map((img, idx) => (
-                    <button 
-                      key={img.id}
-                      onClick={() => setActiveImageIndex(idx)}
-                      className={`relative flex-shrink-0 w-24 aspect-[4/3] rounded-2xl overflow-hidden ring-2 transition-all ${activeImageIndex === idx ? 'ring-orange-500 scale-105 shadow-lg' : 'ring-transparent opacity-60 hover:opacity-100'}`}
-                    >
-                      <img src={buildMediaUrl(img.imageUrl)} className="w-full h-full object-cover" alt="thumbnail" />
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
+            <PostImageGallery images={post.images} title={post.title} />
           </div>
 
-          {/* Description Card */}
-          <div className="bg-white rounded-[2.5rem] p-10 shadow-2xl shadow-gray-200/40 ring-1 ring-gray-100">
-            <h2 className="text-xl font-black text-gray-900 mb-6 flex items-center gap-3">
-              <div className="w-1.5 h-8 bg-orange-500 rounded-full" /> İlan Detayları
-            </h2>
-            <div className="text-gray-600 leading-relaxed font-medium whitespace-pre-line text-lg">
-              {post.description}
-            </div>
-          </div>
-
-          {/* Health Summary */}
-          {post.pet?.healthSummary && (
-            <div className="bg-emerald-50 rounded-[2.5rem] p-10 ring-1 ring-emerald-100 relative overflow-hidden group">
-              <Shield className="absolute -right-10 -top-10 w-40 h-40 text-emerald-100/50 -rotate-12 transition-transform group-hover:rotate-0" />
-              <div className="relative">
-                <h2 className="text-xl font-black text-emerald-900 mb-4 flex items-center gap-3">
-                  <div className="w-1.5 h-8 bg-emerald-500 rounded-full" /> Sağlık Bilgileri
-                </h2>
-                <p className="text-emerald-800/80 font-bold text-lg leading-relaxed">{post.pet.healthSummary}</p>
-              </div>
-            </div>
-          )}
+          <AnimalInfoCard
+            post={post}
+            speciesMap={speciesMap}
+            genderMap={genderMap}
+            sizeMap={sizeMap}
+          />
         </div>
 
         {/* Right Column: Sidebar Specs & Actions */}
         <div className="space-y-8">
-           {/* Price/Status Highlight */}
-           <div className="bg-gradient-to-br from-orange-500 to-rose-600 rounded-[2.5rem] p-8 text-white shadow-xl shadow-orange-200 overflow-hidden relative">
-              <div className="relative z-10">
-                <div className="text-[10px] font-black uppercase tracking-[0.3em] opacity-80 mb-2">İlan Durumu</div>
-                <div className="text-3xl font-black tracking-tight">{statusLabel[post.status] || post.status}</div>
-                <div className="mt-4 flex items-center gap-2 bg-white/20 backdrop-blur-md rounded-2xl px-4 py-2 w-fit">
-                   <div className={`w-2 h-2 rounded-full animate-pulse ${post.status === 'ACTIVE' ? 'bg-emerald-400' : 'bg-white'}`} />
-                   <span className="text-xs font-black uppercase tracking-wider">{speciesMap[post.pet?.species] || 'Hayvan'}</span>
-                </div>
+          {/* Price/Status Highlight */}
+          <div className="bg-gradient-to-br from-orange-500 to-rose-600 rounded-[2.5rem] p-8 text-white shadow-xl shadow-orange-200 overflow-hidden relative">
+            <div className="relative z-10">
+              <div className="text-[10px] font-black uppercase tracking-[0.3em] opacity-80 mb-2">İlan Durumu</div>
+              <div className="text-3xl font-black tracking-tight">{statusLabel[post.status] || post.status}</div>
+              <div className="mt-4 flex items-center gap-2 bg-white/20 backdrop-blur-md rounded-2xl px-4 py-2 w-fit">
+                <div className={`w-2 h-2 rounded-full animate-pulse ${post.status === 'ACTIVE' ? 'bg-emerald-400' : 'bg-white'}`} />
+                <span className="text-xs font-black uppercase tracking-wider">{post.pet?.species ? speciesMap[post.pet.species] || 'Hayvan' : 'Hayvan'}</span>
               </div>
-              <PawPrint className="absolute -right-8 -bottom-8 w-40 h-40 text-white/10 -rotate-12" />
-           </div>
+            </div>
+            <PawPrint className="absolute -right-8 -bottom-8 w-40 h-40 text-white/10 -rotate-12" />
+          </div>
 
-           {/* Specs Grid */}
-           <div className="bg-white rounded-[2.5rem] p-8 shadow-2xl shadow-gray-200/40 ring-1 ring-gray-100 space-y-6">
-              <h3 className="text-sm font-black text-gray-400 uppercase tracking-[0.2em] mb-4">Özellikler</h3>
-              <div className="divide-y divide-gray-50">
-                 <SidebarSpec label="Konum" value={post.city} icon={<MapPin className="w-4 h-4" />} />
-                 <SidebarSpec label="Irk" value={post.pet?.breed || 'Belirtilmedi'} icon={<Bone className="w-4 h-4" />} />
-                 <SidebarSpec label="Cinsiyet" value={genderMap[post.pet?.gender]} icon={<User className="w-4 h-4" />} />
-                 <SidebarSpec label="Boyut" value={sizeMap[post.pet?.size]} icon={<Shield className="w-4 h-4" />} />
-                 <SidebarSpec label="Yaş Grubu" value={
-                    post.pet?.estimatedAgeMonths ? (
-                      post.pet.estimatedAgeMonths <= 3 ? 'Bebek' :
-                      post.pet.estimatedAgeMonths <= 12 ? 'Genç' :
-                      post.pet.estimatedAgeMonths <= 48 ? 'Yetişkin' : 'Yaşlı'
-                    ) : 'Bilinmiyor'
-                 } icon={<Clock3 className="w-4 h-4" />} />
-                 <SidebarSpec label="İlan Tarihi" value={formatDate(post.createdAt)} icon={<Calendar className="w-4 h-4" />} />
-              </div>
-           </div>
+          {/* Specs Grid */}
+          <div className="bg-white rounded-[2.5rem] p-8 shadow-2xl shadow-gray-200/40 ring-1 ring-gray-100 space-y-6">
+            <h3 className="text-sm font-black text-gray-400 uppercase tracking-[0.2em] mb-4">Özellikler</h3>
+            <div className="divide-y divide-gray-50">
+              <SidebarSpec label="Konum" value={post.city} icon={<MapPin className="w-4 h-4" />} />
+              <SidebarSpec label="Irk" value={post.pet?.breed || 'Belirtilmedi'} icon={<Bone className="w-4 h-4" />} />
+              <SidebarSpec label="Cinsiyet" value={post.pet?.gender ? genderMap[post.pet.gender] || 'Belirtilmedi' : 'Belirtilmedi'} icon={<User className="w-4 h-4" />} />
+              <SidebarSpec label="Boyut" value={post.pet?.size ? sizeMap[post.pet.size] || 'Belirtilmedi' : 'Belirtilmedi'} icon={<Shield className="w-4 h-4" />} />
+              <SidebarSpec
+                label="Yaş Grubu"
+                value={
+                  post.pet?.estimatedAgeMonths ? (
+                    post.pet.estimatedAgeMonths <= 3 ? 'Bebek' :
+                    post.pet.estimatedAgeMonths <= 12 ? 'Genç' :
+                    post.pet.estimatedAgeMonths <= 48 ? 'Yetişkin' : 'Yaşlı'
+                  ) : 'Bilinmiyor'
+                }
+                icon={<Clock3 className="w-4 h-4" />}
+              />
+              <SidebarSpec label="İlan Tarihi" value={formatDate(post.createdAt)} icon={<Calendar className="w-4 h-4" />} />
+            </div>
+          </div>
 
-           {/* Owner Card */}
-           <div className="bg-gray-50 rounded-[2.5rem] p-8 ring-1 ring-gray-100">
-              <div className="flex items-center gap-4 mb-6">
-                <div className="h-14 w-14 rounded-2xl bg-gradient-to-br from-orange-400 to-rose-500 text-white flex items-center justify-center text-xl font-black shadow-lg">
-                  {post.owner?.fullName?.charAt(0) || '?'}
-                </div>
-                <div>
-                  <div className="text-[10px] font-black text-gray-400 uppercase tracking-widest">İlan Sahibi</div>
-                  <div className="text-lg font-black text-gray-800">{post.owner?.fullName || 'Bilinmiyor'}</div>
-                </div>
-              </div>
+          {/* Owner Card */}
+          <OwnerInfoCard
+            post={post}
+            currentUser={currentUser}
+            loadingChat={loadingChat}
+            startChat={startChat}
+          />
 
-              {!isOwner ? (
-                <div className="space-y-3">
-                  <button 
-                    disabled={loadingChat}
-                    onClick={async () => {
-                      if (!currentUser) { router.push('/login'); return; }
-                      setLoadingChat(true);
-                      try {
-                        const res = await api.post('/conversations', { targetUserId: post.ownerUserId, postId: post.id });
-                        router.push(`/messages?conversationId=${res.data.id}`);
-                      } catch (err) {
-                        const message = err.response?.data?.message;
-                        setActionError(Array.isArray(message) ? message.join(', ') : message || 'Sohbet başlatılamadı.');
-                      } finally { setLoadingChat(false); }
-                    }}
-                    className="w-full flex items-center justify-center gap-3 bg-gray-900 text-white py-4 rounded-[1.25rem] font-black transition-all hover:bg-black hover:-translate-y-1 active:scale-95 shadow-xl shadow-gray-200 disabled:opacity-70 disabled:cursor-not-allowed"
-                  >
-                    {loadingChat ? <Loader2 className="w-5 h-5 animate-spin" /> : <MessageSquare className="w-5 h-5" />}
-                    {loadingChat ? 'Bağlanıyor...' : 'İletişime Geç'}
-                  </button>
-
-                  <button 
-                    onClick={() => {
-                      const el = document.getElementById('application-section');
-                      el?.scrollIntoView({ behavior: 'smooth' });
-                    }}
-                    className="w-full flex items-center justify-center gap-3 bg-white text-orange-600 border-2 border-orange-100 py-3.5 rounded-[1.25rem] font-black transition-all hover:bg-orange-50 active:scale-95"
-                  >
-                    <Heart className="w-4 h-4" /> Sahiplenme Başvurusu Yap
-                  </button>
-                </div>
-              ) : (
-                <div className="text-center p-4 bg-white rounded-2xl border border-gray-100">
-                   <p className="text-xs font-bold text-gray-400">Bu sizin ilanınızdır.</p>
-                </div>
-              )}
-           </div>
-
-           <div className="p-6 rounded-[2.5rem] bg-orange-50 border border-orange-100 text-center">
-              <p className="text-xs font-bold text-orange-700 italic">"Bir yuva açarak bir hayat kurtarın. Onların size, sizin onlara ihtiyacı var."</p>
-           </div>
+          <div className="p-6 rounded-[2.5rem] bg-orange-50 border border-orange-100 text-center">
+            <p className="text-xs font-bold text-orange-700 italic">"Bir yuva açarak bir hayat kurtarın. Onların size, sizin onlara ihtiyacı var."</p>
+          </div>
         </div>
       </div>
 
@@ -543,7 +459,7 @@ export default function PostDetails() {
                               <div className="text-lg font-black text-gray-900">{request.applicant?.fullName}</div>
                               <div className="flex gap-4 mt-1">
                                 <span className="text-xs font-bold text-gray-400 flex items-center gap-1"><Phone className="w-3 h-3" /> {request.applicant?.contactPhone}</span>
-                                <span className="text-xs font-bold text-gray-400 flex items-center gap-1"><MessageSquare className="w-3 h-3" /> {request.applicant?.email}</span>
+                                <span className="text-xs font-bold text-gray-400 flex items-center gap-1"><MessageSquareIcon className="w-3 h-3" /> {request.applicant?.email}</span>
                               </div>
                             </div>
                           </div>
@@ -558,7 +474,7 @@ export default function PostDetails() {
                           <div className="grid grid-cols-2 gap-4">
                             <div className="p-4 rounded-2xl bg-white border border-gray-100">
                               <p className="text-[10px] font-black text-gray-400 uppercase mb-1">Konut</p>
-                              <p className="text-xs font-black text-gray-800">{housingTypeMap[request.housingType]}</p>
+                              <p className="text-xs font-black text-gray-800">{request.housingType ? housingTypeMap[request.housingType] || request.housingType : '-'}</p>
                             </div>
                             <div className="p-4 rounded-2xl bg-white border border-gray-100">
                               <p className="text-[10px] font-black text-gray-400 uppercase mb-1">Deneyim</p>
@@ -569,8 +485,20 @@ export default function PostDetails() {
 
                         {request.status === 'PENDING' && post.status === 'ACTIVE' && (
                           <div className="mt-8 flex gap-4">
-                            <button onClick={() => handleReview(request.id, 'APPROVED')} className="flex-1 bg-emerald-600 text-white py-3.5 rounded-2xl font-black text-sm transition-all hover:bg-emerald-700 hover:-translate-y-0.5 active:scale-95 shadow-lg shadow-emerald-100">Onayla</button>
-                            <button onClick={() => handleReview(request.id, 'REJECTED')} className="flex-1 bg-gray-100 text-gray-600 py-3.5 rounded-2xl font-black text-sm transition-all hover:bg-gray-200 active:scale-95">Reddet</button>
+                            <button
+                              onClick={() => handleReview(request.id, 'APPROVED')}
+                              disabled={reviewingRequestId === request.id}
+                              className="flex-1 bg-emerald-600 text-white py-3.5 rounded-2xl font-black text-sm transition-all hover:bg-emerald-700 hover:-translate-y-0.5 active:scale-95 shadow-lg shadow-emerald-100"
+                            >
+                              Onayla
+                            </button>
+                            <button
+                              onClick={() => handleReview(request.id, 'REJECTED')}
+                              disabled={reviewingRequestId === request.id}
+                              className="flex-1 bg-gray-100 text-gray-600 py-3.5 rounded-2xl font-black text-sm transition-all hover:bg-gray-200 active:scale-95"
+                            >
+                              Reddet
+                            </button>
                           </div>
                         )}
                       </div>
@@ -593,7 +521,7 @@ export default function PostDetails() {
                 </div>
 
                 <div className="grid gap-4 sm:grid-cols-3">
-                  <RequestFact icon={<Home className="w-4 h-4" />} label="Konut" value={housingTypeMap[myRequest.housingType]} />
+                  <RequestFact icon={<Home className="w-4 h-4" />} label="Konut" value={myRequest.housingType ? housingTypeMap[myRequest.housingType] || myRequest.housingType : '-'} />
                   <RequestFact icon={<PawPrint className="w-4 h-4" />} label="Diğer Hayvan" value={myRequest.hasOtherPets ? 'Var' : 'Yok'} />
                   <RequestFact icon={<Users className="w-4 h-4" />} label="Çocuk" value={myRequest.hasChildren ? 'Evet' : 'Hayır'} />
                 </div>
@@ -619,7 +547,7 @@ export default function PostDetails() {
                   <div className="space-y-2">
                     <label className="text-xs font-black text-gray-400 uppercase tracking-widest ml-1">Mesajınız</label>
                     <textarea
-                      required name="message" value={formState.message} onChange={handleFormChange} rows="4"
+                      required name="message" value={formState.message} onChange={handleFormChange} rows={4}
                       placeholder="Örn: Daha önce kedi baktım, geniş bir dairem var..."
                       className="w-full bg-gray-50 border-none rounded-3xl p-6 text-gray-700 font-medium focus:ring-4 focus:ring-orange-100 transition-all outline-none"
                     />
@@ -661,7 +589,16 @@ export default function PostDetails() {
         </div>
       </div>
 
-      <ReportModal postId={postId} isOpen={isReportOpen} onClose={() => setIsReportOpen(false)} />
+      <ReportModal postId={post.id} isOpen={isReportOpen} onClose={() => setIsReportOpen(false)} />
     </div>
+  );
+}
+
+// Internal SVG Helper to avoid raw HTML elements
+function MessageSquareIcon({ className }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <path strokeLinecap="round" strokeLinejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+    </svg>
   );
 }

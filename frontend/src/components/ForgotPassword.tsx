@@ -9,24 +9,16 @@ export default function ForgotPassword() {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
-  const [previewUrl, setPreviewUrl] = useState('');
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     setMessage('');
     setError('');
-    setPreviewUrl('');
 
     try {
       const response = await api.post('/auth/forgot-password', { email });
       setMessage(response.data.message || 'Şifre sıfırlama bağlantısı e-posta adresinize gönderildi.');
-      
-      if (response.data.previewUrl) {
-        setPreviewUrl(response.data.previewUrl);
-        // Attempt to open automatically, though browsers might block async window.open
-        window.open(response.data.previewUrl, '_blank');
-      }
     } catch (err: unknown) {
       const apiError = err as { response?: { data?: { message?: string } } };
       setError(apiError.response?.data?.message || 'Bir hata oluştu, lütfen tekrar deneyin.');
@@ -50,16 +42,6 @@ export default function ForgotPassword() {
           {message && (
             <div className="rounded-xl bg-green-50 p-4 text-sm text-green-700 border border-green-200">
               <p>{message}</p>
-              {previewUrl && (
-                <a 
-                  href={previewUrl} 
-                  target="_blank" 
-                  rel="noreferrer"
-                  className="mt-3 inline-block rounded-lg bg-green-600 px-4 py-2 font-semibold text-white shadow hover:bg-green-700 transition"
-                >
-                  📨 Sahte Mail Kutusunu Aç (Test İçin)
-                </a>
-              )}
             </div>
           )}
           {error && (

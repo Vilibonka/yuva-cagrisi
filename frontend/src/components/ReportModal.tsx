@@ -1,24 +1,39 @@
 "use client";
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import api from '@/api';
 import { AlertTriangle, X } from 'lucide-react';
 
-export default function ReportModal({ postId, isOpen, onClose }) {
+interface ReportModalProps {
+  postId: string;
+  isOpen: boolean;
+  onClose: () => void;
+}
+
+type ModalStatus = 'IDLE' | 'LOADING' | 'SUCCESS' | 'ERROR';
+
+export default function ReportModal({ postId, isOpen, onClose }: ReportModalProps) {
   const [reason, setReason] = useState('SPAM');
   const [description, setDescription] = useState('');
-  const [status, setStatus] = useState('IDLE'); // IDLE, LOADING, SUCCESS, ERROR
+  const [status, setStatus] = useState<ModalStatus>('IDLE');
   const [errorMsg, setErrorMsg] = useState('');
+  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+    };
+  }, []);
 
   if (!isOpen) return null;
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setStatus('LOADING');
     try {
       await api.post(`/reports/${postId}`, { reason, description });
       setStatus('SUCCESS');
-      setTimeout(() => onClose(), 2000);
-    } catch (err) {
+      closeTimerRef.current = setTimeout(() => onClose(), 2000);
+    } catch (err: any) {
       setErrorMsg(err.response?.data?.message || 'Şikayet gönderilemedi.');
       setStatus('ERROR');
     }
@@ -54,7 +69,7 @@ export default function ReportModal({ postId, isOpen, onClose }) {
             </div>
             <div>
               <label className="block text-sm font-semibold mb-1">Açıklama (İsteğe Bağlı)</label>
-              <textarea value={description} onChange={e=>setDescription(e.target.value)} rows="3" className="w-full p-2 border rounded-lg outline-none focus:ring-2 focus:ring-red-500" placeholder="Lütfen detay verin..."></textarea>
+              <textarea value={description} onChange={e=>setDescription(e.target.value)} rows={3} className="w-full p-2 border rounded-lg outline-none focus:ring-2 focus:ring-red-500" placeholder="Lütfen detay verin..."></textarea>
             </div>
             <div className="pt-2">
               <button disabled={status === 'LOADING'} type="submit" className="w-full py-3 bg-red-600 hover:bg-red-700 text-white font-bold rounded-lg transition disabled:bg-red-400">

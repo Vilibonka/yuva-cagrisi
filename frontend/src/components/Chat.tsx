@@ -1,9 +1,8 @@
 'use client';
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import api, { API_BASE_URL, buildMediaUrl } from '@/api';
-import { getStoredAccessToken } from '@/lib/auth';
-import { io, Socket } from 'socket.io-client';
+import api, { buildMediaUrl } from '@/api';
+import { useSocket } from '@/context/SocketContext';
 import { useAuth } from '@/context/AuthContext';
 
 /* ─── Types ─────────────────────────────────────────────────────────────────── */
@@ -49,9 +48,9 @@ export default function Chat({
   otherUserProfileImage,
 }: ChatProps) {
   const { user: currentUser } = useAuth();
+  const { socket } = useSocket();
   const [messages, setMessages]         = useState<Message[]>([]);
   const [inputValue, setInputValue]     = useState('');
-  const [socket, setSocket]             = useState<Socket | null>(null);
   const [otherStatus, setOtherStatus]     = useState<'online' | 'offline'>('offline');
   const [otherLastSeen, setOtherLastSeen] = useState<string | null>(null);
   const [loading, setLoading]           = useState(true);
@@ -89,7 +88,7 @@ export default function Chat({
     } catch { setBlockStatus(null); }
   }, [otherUserId]);
 
-  /* ── Fetch + socket ── */
+  /* ── Fetch + socket wiring ── */
   useEffect(() => {
     setLoading(true);
     setMessages([]);
@@ -103,41 +102,49 @@ export default function Chat({
       finally { setLoading(false); }
     })();
 
-    const token = getStoredAccessToken();
-    if (!token) { setLoading(false); return; }
+    if (!socket) {
+      return;
+    }
 
-    const newSocket = io(API_BASE_URL, { auth: { token }, transports: ['websocket'] });
-    setSocket(newSocket);
-    
-    newSocket.on('connect', () => {
-      newSocket.emit('joinConversation', { conversationId });
-      if (otherUserId) {
-        newSocket.emit('getUserStatus', { userId: otherUserId }, (res: any) => {
+    // Join conversation & fetch presence
+    socket.emit('joinConversation', { conversationId });
+    if (otherUserId) {
+      socket.emit('getUserStatus', { userId: otherUserId }, (res: any) => {
+        if (res) {
           setOtherStatus(res.status);
           setOtherLastSeen(res.lastSeenAt);
-        });
-      }
-    });
+        }
+      });
+    }
 
-    newSocket.on('newMessage', (msg: Message) => {
+    // Wire listeners
+    const handleNewMessage = (msg: Message) => {
       setMessages(prev => prev.some(m => m.id === msg.id) ? prev : [...prev, msg]);
-    });
+    };
 
-    newSocket.on('userStatus', (data: { userId: string, status: 'online' | 'offline', lastSeenAt?: string }) => {
+    const handleUserStatus = (data: { userId: string, status: 'online' | 'offline', lastSeenAt?: string }) => {
       if (data.userId === otherUserId) {
         setOtherStatus(data.status);
         if (data.lastSeenAt) setOtherLastSeen(data.lastSeenAt);
       }
-    });
+    };
 
-    newSocket.on('messagesRead', (data: { conversationId: string, userId: string }) => {
+    const handleMessagesRead = (data: { conversationId: string, userId: string }) => {
       if (data.conversationId === conversationId && data.userId === otherUserId) {
         setMessages(prev => prev.map(m => m.senderUserId === currentUserId ? { ...m, status: 'READ' } : m));
       }
-    });
+    };
 
-    return () => { newSocket.disconnect(); };
-  }, [conversationId, checkBlockStatus, otherUserId, currentUserId]);
+    socket.on('newMessage', handleNewMessage);
+    socket.on('userStatus', handleUserStatus);
+    socket.on('messagesRead', handleMessagesRead);
+
+    return () => {
+      socket.off('newMessage', handleNewMessage);
+      socket.off('userStatus', handleUserStatus);
+      socket.off('messagesRead', handleMessagesRead);
+    };
+  }, [conversationId, checkBlockStatus, otherUserId, currentUserId, socket]);
 
   /* ── Actions ── */
   const sendMessage = (e: React.FormEvent) => {
@@ -208,6 +215,7 @@ export default function Chat({
         <div className="flex items-center gap-3 relative z-10">
           <div className="relative w-10 h-10 rounded-full bg-white/25 backdrop-blur-sm flex items-center justify-center overflow-hidden shadow-md">
             {otherUserProfileImage ? (
+              // eslint-disable-next-line @next/next/no-img-element
               <img 
                 src={buildMediaUrl(otherUserProfileImage) || undefined} 
                 className="w-full h-full object-cover"
@@ -290,6 +298,7 @@ export default function Chat({
                   {/* Bubble Avatar */}
                   <div className="w-7 h-7 rounded-full flex-shrink-0 bg-gray-100 overflow-hidden shadow-sm border border-white">
                     {senderProfileImage ? (
+                      // eslint-disable-next-line @next/next/no-img-element
                       <img 
                         src={buildMediaUrl(senderProfileImage) || undefined} 
                         className="w-full h-full object-cover"

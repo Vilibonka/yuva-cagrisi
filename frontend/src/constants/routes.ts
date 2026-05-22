@@ -1,0 +1,18 @@
+export const ROUTES = {
+  HOME: '/',
+  LOGIN: '/login',
+  REGISTER: '/register',
+  FORGOT_PASSWORD: '/forgot-password',
+  RESET_PASSWORD: '/reset-password',
+  POSTS: '/posts',
+  MY_LISTINGS: '/my-listings',
+  MY_REQUESTS: '/my-requests',
+  MESSAGES: '/messages',
+  PROFILE: '/profile',
+  PROFILE_SETTINGS: '/profile/settings',
+  PROFILE_FAVORITES: '/profile/favorites',
+  ADMIN: '/admin',
+  LISTINGS_CREATE: '/listings/create',
+  LISTINGS_EDIT: (id: string) => `/listings/edit/${id}`,
+  POST_DETAILS: (id: string) => `/posts/${id}`,
+} as const;

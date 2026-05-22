@@ -1,6 +1,15 @@
 import { getRequestStatusLabel } from './RequestStatusBadge';
 
-function formatDateTime(value) {
+interface StatusHistoryItem {
+  id: string | number;
+  oldStatus?: string | null;
+  newStatus: string;
+  changedAt: string;
+  changedBy?: { fullName: string } | null;
+  note?: string | null;
+}
+
+function formatDateTime(value: string | null | undefined): string {
   if (!value) {
     return '-';
   }
@@ -8,11 +17,11 @@ function formatDateTime(value) {
   return new Date(value).toLocaleString('tr-TR');
 }
 
-export default function RequestStatusTimeline({ history }) {
+export default function RequestStatusTimeline({ history }: { history?: StatusHistoryItem[] }) {
   if (!history?.length) {
     return (
       <div className="rounded-xl border border-dashed border-gray-200 bg-gray-50 p-4 text-sm text-gray-500">
-        Durum gecmisi henuz olusmadi.
+        Durum geçmişi henüz oluşmadı.
       </div>
     );
   }
@@ -28,7 +37,7 @@ export default function RequestStatusTimeline({ history }) {
             <div className="text-xs text-gray-500">{formatDateTime(item.changedAt)}</div>
           </div>
           <div className="mt-2 text-sm text-gray-600">
-            Islem yapan: <span className="font-medium text-gray-800">{item.changedBy?.fullName || 'Sistem'}</span>
+            İşlem yapan: <span className="font-medium text-gray-800">{item.changedBy?.fullName || 'Sistem'}</span>
           </div>
           {item.note && <div className="mt-2 text-sm text-gray-500">{item.note}</div>}
         </div>

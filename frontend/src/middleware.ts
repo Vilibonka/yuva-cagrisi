@@ -2,7 +2,15 @@ import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 
 // Protected routes that require authentication
-const protectedRoutes = ['/profile', '/profile/settings', '/profile/favorites', '/listings/create'];
+const protectedRoutes = [
+  '/profile',
+  '/listings/create',
+  '/listings/edit',
+  '/my-listings',
+  '/my-requests',
+  '/messages',
+  '/admin',
+];
 
 // Auth routes that should not be accessible when logged in
 const authRoutes = ['/login', '/register'];
@@ -31,5 +39,21 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/profile/:path*', '/listings/create', '/login', '/register'],
+  matcher: [
+    '/profile/:path*',
+    '/profile',
+    '/listings/create',
+    '/listings/edit/:path*',
+    '/listings/edit',
+    '/my-listings/:path*',
+    '/my-listings',
+    '/my-requests/:path*',
+    '/my-requests',
+    '/messages/:path*',
+    '/messages',
+    '/admin/:path*',
+    '/admin',
+    '/login',
+    '/register',
+  ],
 };

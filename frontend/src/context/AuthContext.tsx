@@ -1,7 +1,7 @@
 'use client';
 
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { getStoredUser, getStoredAccessToken, storeAuthSession, clearAuthSession, AuthSession, AuthUser } from '@/lib/auth';
+import { getStoredUser, getStoredAccessToken, getStoredRefreshToken, storeAuthSession, clearAuthSession, AuthSession, AuthUser } from '@/lib/auth';
 import { useRouter } from 'next/navigation';
 
 interface AuthContextType {
@@ -9,7 +9,7 @@ interface AuthContextType {
   accessToken: string | null;
   isAuthenticated: boolean;
   isLoading: boolean;
-  login: (session: AuthSession) => void;
+  login: (session: AuthSession, redirectTo?: string) => void;
   logout: () => void;
   updateUser: (user: AuthUser) => void;
 }
@@ -35,7 +35,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setIsLoading(false);
   }, []);
 
-  const login = (session: AuthSession) => {
+  const login = (session: AuthSession, redirectTo?: string) => {
     setUser(session.user);
     setAccessToken(session.accessToken);
     storeAuthSession(session);
@@ -43,7 +43,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (session.user.role === 'ADMIN') {
       router.push('/admin');
     } else {
-      router.push('/');
+      router.push(redirectTo || '/');
     }
   };
 
@@ -56,7 +56,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const updateUser = (updatedUser: AuthUser) => {
     setUser(updatedUser);
-    const refreshToken = localStorage.getItem('refreshToken') || '';
+    const refreshToken = getStoredRefreshToken() || '';
     storeAuthSession({ 
       user: updatedUser, 
       accessToken: accessToken || '', 

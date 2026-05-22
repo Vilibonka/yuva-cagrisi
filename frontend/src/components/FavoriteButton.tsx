@@ -1,47 +1,22 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Heart } from 'lucide-react';
-import api from '@/api';
 import { useAuth } from '@/context/AuthContext';
+import { useFavorites } from '@/context/FavoritesContext';
 import { useRouter } from 'next/navigation';
 
 interface FavoriteButtonProps {
   postId: string;
-  initialIsFavorited?: boolean;
 }
 
-interface SavedPostSummary {
-  postId: string;
-}
-
-export default function FavoriteButton({ postId, initialIsFavorited = false }: FavoriteButtonProps) {
+export default function FavoriteButton({ postId }: FavoriteButtonProps) {
   const { isAuthenticated } = useAuth();
-  const [isFavorited, setIsFavorited] = useState(initialIsFavorited);
+  const { isFavorited, toggleFavorite } = useFavorites();
   const [loading, setLoading] = useState(false);
-  const [checked, setChecked] = useState(false);
   const router = useRouter();
 
-  // Check if this post is already favorited on mount
-  useEffect(() => {
-    if (!isAuthenticated || checked) return;
-
-    const checkFavoriteStatus = async () => {
-      try {
-        const { data } = await api.get('/users/me/saved-posts');
-        const isSaved = data.some((fav: SavedPostSummary) => fav.postId === postId);
-        setIsFavorited(isSaved);
-      } catch {
-        // Silently fail - just show as not favorited
-      } finally {
-        setChecked(true);
-      }
-    };
-
-    checkFavoriteStatus();
-  }, [isAuthenticated, postId, checked]);
-
-  const toggleFavorite = async (e: React.MouseEvent) => {
+  const handleToggle = async (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
 
@@ -52,8 +27,7 @@ export default function FavoriteButton({ postId, initialIsFavorited = false }: F
 
     setLoading(true);
     try {
-      const { data } = await api.post(`/users/me/saved-posts/${postId}`);
-      setIsFavorited(data.saved);
+      await toggleFavorite(postId);
     } catch (err) {
       console.error('Favori işlemi başarısız:', err);
     } finally {
@@ -61,18 +35,24 @@ export default function FavoriteButton({ postId, initialIsFavorited = false }: F
     }
   };
 
+  const favorited = isFavorited(postId);
+
   return (
     <button
-      onClick={toggleFavorite}
+      onClick={handleToggle}
       disabled={loading}
       className={`rounded-full p-2 transition-all duration-300 ${
-        isFavorited
+        favorited
           ? 'bg-red-500 text-white shadow-lg shadow-red-500/30 scale-110'
           : 'bg-white/80 text-gray-600 hover:text-red-500 hover:shadow-md'
-      } backdrop-blur-sm`}
-      aria-label={isFavorited ? 'Favorilerden kaldır' : 'Favorilere ekle'}
+      } backdrop-blur-sm outline-none`}
+      aria-label={favorited ? 'Favorilerden kaldır' : 'Favorilere ekle'}
     >
-      <Heart className={`h-5 w-5 transition-transform ${isFavorited ? 'fill-current' : ''} ${loading ? 'animate-pulse' : ''}`} />
+      <Heart
+        className={`h-5 w-5 transition-transform ${
+          favorited ? 'fill-current' : ''
+        } ${loading ? 'animate-pulse' : ''}`}
+      />
     </button>
   );
 }
