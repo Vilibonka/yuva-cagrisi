@@ -5,7 +5,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 
-import { Button, Field, Section, colors } from '@/components/Design';
+import { Button, Field, Section, colors, useSafeBottomPadding } from '@/components/Design';
 import api from '@/lib/api';
 import { getApiErrorMessage } from '@/lib/errors';
 
@@ -24,6 +24,7 @@ type ResetPasswordFormValues = z.infer<typeof resetPasswordSchema>;
 
 export default function ResetPasswordScreen() {
   const { token } = useLocalSearchParams<{ token?: string | string[] }>();
+  const bottomPadding = useSafeBottomPadding(28);
   const resetToken = Array.isArray(token) ? token[0] : token;
   const {
     control,
@@ -58,7 +59,7 @@ export default function ResetPasswordScreen() {
 
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.flex}>
-      <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={[styles.container, { paddingBottom: bottomPadding }]} keyboardShouldPersistTaps="handled">
         <View>
           <Text style={styles.title}>Yeni şifre belirle</Text>
           <Text style={styles.subtitle}>E-postadaki token ile hesabın için yeni bir şifre oluştur.</Text>

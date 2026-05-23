@@ -7,7 +7,7 @@ import { Camera, X } from 'lucide-react-native';
 import { z } from 'zod';
 
 import { CitySelect } from '@/components/CitySelect';
-import { Button, Field, Section, colors } from '@/components/Design';
+import { Button, Field, Section, colors, useSafeBottomPadding } from '@/components/Design';
 import { buildImageUrl } from '@/lib/config';
 import { emptyToUndefined, optionalTrimmedText, requiredTrimmed } from '@/lib/validation';
 import {
@@ -133,6 +133,7 @@ export function ListingForm({
   existingImages = [],
   onSubmit,
 }: ListingFormProps) {
+  const bottomPadding = useSafeBottomPadding(28);
   const [isPickingImages, setIsPickingImages] = useState(false);
   const {
     control,
@@ -210,7 +211,7 @@ export function ListingForm({
   const submit = handleSubmit(onSubmit);
 
   return (
-    <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+    <ScrollView contentContainerStyle={[styles.container, { paddingBottom: bottomPadding }]} keyboardShouldPersistTaps="handled">
       <View>
         <Text style={styles.title}>{title}</Text>
         <Text style={styles.subtitle}>{subtitle}</Text>
@@ -563,7 +564,7 @@ function ToggleRow({ label, value, onChange }: { label: string; value: boolean; 
 }
 
 const styles = StyleSheet.create({
-  container: { gap: 16, padding: 16, paddingBottom: 32 },
+  container: { gap: 16, padding: 16 },
   title: { color: colors.ink, fontSize: 29, fontWeight: '900' },
   subtitle: { color: colors.muted, fontSize: 15, lineHeight: 22, marginTop: 8 },
   choiceWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },

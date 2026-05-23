@@ -3,7 +3,7 @@ import { FlatList, Image, Pressable, RefreshControl, StyleSheet, Text, View } fr
 import { router } from 'expo-router';
 import { Clock3, Eye, Image as ImageIcon, MapPin, Pencil, PlusSquare, Users } from 'lucide-react-native';
 
-import { Badge, Button, EmptyState, ErrorState, SkeletonList, colors } from '@/components/Design';
+import { Badge, Button, EmptyState, ErrorState, SkeletonList, colors, useSafeBottomPadding } from '@/components/Design';
 import { useAuth } from '@/context/AuthContext';
 import api from '@/lib/api';
 import { buildImageUrl } from '@/lib/config';
@@ -22,6 +22,7 @@ const filterOptions: { key: FilterKey; label: string }[] = [
 
 export default function MyListingsScreen() {
   const { isAuthenticated, isLoading, user } = useAuth();
+  const bottomPadding = useSafeBottomPadding(28);
   const [posts, setPosts] = useState<PetPost[]>([]);
   const [filter, setFilter] = useState<FilterKey>('ALL');
   const [loading, setLoading] = useState(true);
@@ -95,7 +96,7 @@ export default function MyListingsScreen() {
     <FlatList
       data={filteredPosts}
       keyExtractor={(item) => item.id}
-      contentContainerStyle={styles.list}
+      contentContainerStyle={[styles.list, { paddingBottom: bottomPadding }]}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.primary} />}
       ListHeaderComponent={
         <View style={styles.header}>
@@ -196,7 +197,7 @@ function getStatusTone(status: PostStatus) {
 }
 
 const styles = StyleSheet.create({
-  list: { gap: 14, padding: 16, paddingBottom: 32 },
+  list: { gap: 14, padding: 16 },
   header: { gap: 14, marginBottom: 4 },
   title: { color: colors.ink, fontSize: 29, fontWeight: '900' },
   subtitle: { color: colors.muted, fontSize: 15, lineHeight: 22, marginTop: 6 },

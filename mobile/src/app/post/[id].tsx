@@ -32,7 +32,7 @@ import {
 } from 'lucide-react-native';
 import { z } from 'zod';
 
-import { Badge, Button, ErrorState, Field, LoadingState, Section, colors } from '@/components/Design';
+import { Badge, Button, ErrorState, Field, LoadingState, Section, colors, useSafeBottomPadding, useToast } from '@/components/Design';
 import { useAuth } from '@/context/AuthContext';
 import api from '@/lib/api';
 import { buildImageUrl } from '@/lib/config';
@@ -98,6 +98,8 @@ const reportDefaults: ReportFormValues = {
 export default function PostDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { isAuthenticated, user } = useAuth();
+  const { showToast } = useToast();
+  const bottomPadding = useSafeBottomPadding(32);
   const [post, setPost] = useState<PetPost | null>(null);
   const [isFavorite, setIsFavorite] = useState(false);
   const [myRequest, setMyRequest] = useState<AdoptionRequest | null>(null);
@@ -123,7 +125,9 @@ export default function PostDetailScreen() {
   const load = useCallback(async () => {
     if (!id) return;
 
-    const { data: postData } = await api.get<PetPost>(`/pet-posts/${id}`);
+    const { data: postData } = await api.get<PetPost>(`/pet-posts/${id}`, {
+      params: user?.id && user.role !== 'ADMIN' ? { viewerId: user.id } : undefined,
+    });
     const ownerId = postData.owner?.id || postData.ownerUserId;
 
     setPost(postData);
@@ -151,7 +155,7 @@ export default function PostDetailScreen() {
     ]);
     setIsFavorite(favoriteRes.data.some((item) => item.postId === id));
     setMyRequest(requestRes.data[0] || null);
-  }, [id, isAuthenticated, user?.id]);
+  }, [id, isAuthenticated, user?.id, user?.role]);
 
   const fetchPost = useCallback(async () => {
     setLoading(true);
@@ -181,7 +185,11 @@ export default function PostDetailScreen() {
       const { data } = await api.post(`/users/me/saved-posts/${post.id}`);
       setIsFavorite(data.saved);
     } catch (error) {
-      Alert.alert('Favori güncellenemedi', getApiErrorMessage(error, 'Lütfen tekrar dene.'));
+      showToast({
+        title: 'Favori güncellenemedi',
+        description: getApiErrorMessage(error, 'Lütfen tekrar dene.'),
+        tone: 'error',
+      });
     }
   };
 
@@ -205,9 +213,13 @@ export default function PostDetailScreen() {
       });
       setMyRequest(data);
       reset(adoptionRequestDefaults);
-      Alert.alert('Başvuru gönderildi', 'İlan sahibi başvurunu inceleyebilecek.');
+      showToast({ title: 'Başvuru gönderildi', description: 'İlan sahibi başvurunu inceleyebilecek.', tone: 'success' });
     } catch (error) {
-      Alert.alert('Başvuru gönderilemedi', getApiErrorMessage(error, 'Lütfen tekrar dene.'));
+      showToast({
+        title: 'Başvuru gönderilemedi',
+        description: getApiErrorMessage(error, 'Lütfen tekrar dene.'),
+        tone: 'error',
+      });
     }
   });
 
@@ -225,7 +237,11 @@ export default function PostDetailScreen() {
       });
       router.push({ pathname: '/messages/[id]', params: { id: data.id } });
     } catch (error) {
-      Alert.alert('Sohbet açılamadı', getApiErrorMessage(error, 'Lütfen tekrar dene.'));
+      showToast({
+        title: 'Sohbet açılamadı',
+        description: getApiErrorMessage(error, 'Lütfen tekrar dene.'),
+        tone: 'error',
+      });
     }
   };
 
@@ -234,9 +250,17 @@ export default function PostDetailScreen() {
     try {
       await api.patch(`/adoption-requests/${requestId}/status`, { status });
       await fetchPost();
-      Alert.alert(status === 'APPROVED' ? 'Başvuru onaylandı' : 'Başvuru reddedildi', 'Başvuru durumu güncellendi.');
+      showToast({
+        title: status === 'APPROVED' ? 'Başvuru onaylandı' : 'Başvuru reddedildi',
+        description: 'Başvuru durumu güncellendi.',
+        tone: 'success',
+      });
     } catch (error) {
-      Alert.alert('Başvuru güncellenemedi', getApiErrorMessage(error, 'Lütfen tekrar dene.'));
+      showToast({
+        title: 'Başvuru güncellenemedi',
+        description: getApiErrorMessage(error, 'Lütfen tekrar dene.'),
+        tone: 'error',
+      });
     } finally {
       setReviewingRequestId(null);
     }
@@ -261,9 +285,17 @@ export default function PostDetailScreen() {
       const { data } = await api.patch<PetPost>(`/pet-posts/${post.id}/status`, { status });
       setPost((current) => (current ? { ...current, ...data } : data));
       await fetchPost();
-      Alert.alert('İlan güncellendi', `İlan durumu ${postStatusLabels[status].toLowerCase()} olarak değiştirildi.`);
+      showToast({
+        title: 'İlan güncellendi',
+        description: `İlan durumu ${postStatusLabels[status].toLowerCase()} olarak değiştirildi.`,
+        tone: 'success',
+      });
     } catch (error) {
-      Alert.alert('İlan güncellenemedi', getApiErrorMessage(error, 'Lütfen tekrar dene.'));
+      showToast({
+        title: 'İlan güncellenemedi',
+        description: getApiErrorMessage(error, 'Lütfen tekrar dene.'),
+        tone: 'error',
+      });
     } finally {
       setUpdatingStatus(null);
     }
@@ -299,7 +331,7 @@ export default function PostDetailScreen() {
   const ownerInitial = post.owner?.fullName?.charAt(0).toUpperCase();
 
   return (
-    <ScrollView contentContainerStyle={styles.container} showsVerticalScrollIndicator={false}>
+    <ScrollView contentContainerStyle={[styles.container, { paddingBottom: bottomPadding }]} showsVerticalScrollIndicator={false}>
       {/* Hero Image Gallery */}
       <View style={styles.heroWrap}>
         <ScrollView
@@ -749,6 +781,7 @@ function ChoiceGroup<T extends string>({ value, options, labels, onChange }: { v
 }
 
 function ReportModal({ postId, visible, onClose }: { postId: string; visible: boolean; onClose: () => void }) {
+  const { showToast } = useToast();
   const {
     control,
     handleSubmit,
@@ -767,9 +800,13 @@ function ReportModal({ postId, visible, onClose }: { postId: string; visible: bo
       });
       reset(reportDefaults);
       onClose();
-      Alert.alert('Şikayet alındı', 'Hassasiyetin için teşekkür ederiz.');
+      showToast({ title: 'Şikayet alındı', description: 'Hassasiyetin için teşekkür ederiz.', tone: 'success' });
     } catch (error) {
-      Alert.alert('Şikayet gönderilemedi', getApiErrorMessage(error, 'Lütfen tekrar dene.'));
+      showToast({
+        title: 'Şikayet gönderilemedi',
+        description: getApiErrorMessage(error, 'Lütfen tekrar dene.'),
+        tone: 'error',
+      });
     }
   });
 
@@ -833,7 +870,7 @@ function getPostStatusTone(status: PostStatus) {
 /* ─── Styles ─── */
 
 const styles = StyleSheet.create({
-  container: { paddingBottom: 40 },
+  container: {},
   contentBody: { gap: 16, paddingHorizontal: 16, paddingTop: 16 },
 
   /* ── Hero Image Gallery ── */

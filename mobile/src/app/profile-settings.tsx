@@ -8,7 +8,7 @@ import { Camera, User as UserIcon } from 'lucide-react-native';
 import { z } from 'zod';
 
 import { CitySelect } from '@/components/CitySelect';
-import { Button, Field, LoadingState, Notice, Section, colors, useToast } from '@/components/Design';
+import { Button, Field, LoadingState, Notice, Section, colors, useSafeBottomPadding, useToast } from '@/components/Design';
 import { useAuth } from '@/context/AuthContext';
 import api from '@/lib/api';
 import { buildImageUrl } from '@/lib/config';
@@ -45,6 +45,7 @@ const defaults: SettingsFormValues = {
 export default function ProfileSettingsScreen() {
   const { user, isAuthenticated, isLoading, updateUser } = useAuth();
   const { showToast } = useToast();
+  const bottomPadding = useSafeBottomPadding(28);
   const [avatarUploading, setAvatarUploading] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const {
@@ -190,7 +191,7 @@ export default function ProfileSettingsScreen() {
 
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.flex}>
-      <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={[styles.container, { paddingBottom: bottomPadding }]} keyboardShouldPersistTaps="handled">
         <View>
           <Text style={styles.title}>Profil Ayarları</Text>
           <Text style={styles.subtitle}>İlan sahipleri ve başvuranlar seni bu bilgilerle tanır.</Text>
@@ -286,7 +287,7 @@ function ToggleRow({ label, value, onChange }: { label: string; value: boolean; 
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  container: { gap: 18, padding: 16, paddingBottom: 32 },
+  container: { gap: 18, padding: 16 },
   title: { color: colors.ink, fontSize: 29, fontWeight: '900' },
   subtitle: { color: colors.muted, fontSize: 15, lineHeight: 22, marginTop: 8 },
   avatarRow: { alignItems: 'center', flexDirection: 'row', gap: 14 },

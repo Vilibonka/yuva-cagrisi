@@ -3,7 +3,7 @@ import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'rea
 import { router } from 'expo-router';
 import { Bell, CheckCheck } from 'lucide-react-native';
 
-import { Badge, EmptyState, ErrorState, SkeletonList, colors, useToast } from '@/components/Design';
+import { Badge, EmptyState, ErrorState, SkeletonList, colors, useSafeBottomPadding, useToast } from '@/components/Design';
 import { useAuth } from '@/context/AuthContext';
 import { useSocket } from '@/hooks/useSocket';
 import api from '@/lib/api';
@@ -14,6 +14,7 @@ import { NotificationItem } from '@/types';
 export default function NotificationsScreen() {
   const { isAuthenticated, isLoading, user } = useAuth();
   const { showToast } = useToast();
+  const bottomPadding = useSafeBottomPadding(28);
   const { socket } = useSocket(isAuthenticated);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -119,7 +120,7 @@ export default function NotificationsScreen() {
     <FlatList
       data={notifications}
       keyExtractor={(item, index) => item.id || `${item.type}-${index}`}
-      contentContainerStyle={styles.list}
+      contentContainerStyle={[styles.list, { paddingBottom: bottomPadding }]}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.primary} />}
       ListHeaderComponent={
         <View style={styles.header}>
@@ -165,7 +166,7 @@ function NotificationCard({ item }: { item: NotificationItem }) {
 }
 
 const styles = StyleSheet.create({
-  list: { gap: 12, padding: 16, paddingBottom: 32 },
+  list: { gap: 12, padding: 16 },
   header: { gap: 12, marginBottom: 2 },
   titleRow: { alignItems: 'flex-start', flexDirection: 'row', gap: 12, justifyContent: 'space-between' },
   title: { color: colors.ink, fontSize: 29, fontWeight: '900' },

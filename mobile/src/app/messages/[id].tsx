@@ -3,7 +3,7 @@ import { Alert, FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet,
 import { useLocalSearchParams } from 'expo-router';
 import { Ban, Send, ShieldCheck } from 'lucide-react-native';
 
-import { ErrorState, LoadingState, colors } from '@/components/Design';
+import { ErrorState, LoadingState, colors, useSafeBottomPadding } from '@/components/Design';
 import { useAuth } from '@/context/AuthContext';
 import { useSocket } from '@/hooks/useSocket';
 import api from '@/lib/api';
@@ -27,6 +27,7 @@ export default function ChatScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { user } = useAuth();
   const { socket, isConnected } = useSocket(!!id);
+  const composerBottomPadding = useSafeBottomPadding(10, 10);
   const [messages, setMessages] = useState<Message[]>([]);
   const [otherUser, setOtherUser] = useState<User | null>(null);
   const [presence, setPresence] = useState<UserPresence | null>(null);
@@ -281,7 +282,7 @@ export default function ChatScreen() {
         }}
       />
 
-      <View style={styles.composer}>
+      <View style={[styles.composer, { paddingBottom: composerBottomPadding }]}>
         <TextInput
           value={inputValue}
           onChangeText={setInputValue}

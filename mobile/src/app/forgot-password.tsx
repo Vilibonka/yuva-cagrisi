@@ -5,7 +5,7 @@ import { router } from 'expo-router';
 import { z } from 'zod';
 import { Controller, useForm } from 'react-hook-form';
 
-import { Button, Field, Section, colors } from '@/components/Design';
+import { Button, Field, Section, colors, useSafeBottomPadding } from '@/components/Design';
 import api from '@/lib/api';
 import { getApiErrorMessage } from '@/lib/errors';
 import { emailField } from '@/lib/validation';
@@ -17,6 +17,7 @@ const forgotPasswordSchema = z.object({
 type ForgotPasswordFormValues = z.infer<typeof forgotPasswordSchema>;
 
 export default function ForgotPasswordScreen() {
+  const bottomPadding = useSafeBottomPadding(28);
   const [message, setMessage] = useState<string | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const {
@@ -56,7 +57,7 @@ export default function ForgotPasswordScreen() {
 
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.flex}>
-      <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={[styles.container, { paddingBottom: bottomPadding }]} keyboardShouldPersistTaps="handled">
         <View>
           <Text style={styles.title}>Şifremi unuttum</Text>
           <Text style={styles.subtitle}>E-posta adresini gir; kayıtlıysa şifre sıfırlama bağlantısı gönderelim.</Text>
