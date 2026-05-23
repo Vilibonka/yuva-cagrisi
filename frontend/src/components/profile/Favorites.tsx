@@ -194,7 +194,13 @@ export default function Favorites() {
                       <div className="flex items-center justify-between border-t border-gray-100 pt-3">
                         <div className="flex items-center gap-1.5 text-sm text-gray-500">
                           <MapPin className="h-3.5 w-3.5 text-orange-400" />
-                          <span className="font-medium">{post.city}</span>
+                          <span className="font-medium">
+                            {post.city
+                              ? typeof post.city === 'object'
+                                ? post.city.name
+                                : post.city
+                              : 'Bilinmiyor'}
+                          </span>
                         </div>
                         <span className="text-xs text-gray-400">
                           {new Date(fav.createdAt).toLocaleDateString('tr-TR')}

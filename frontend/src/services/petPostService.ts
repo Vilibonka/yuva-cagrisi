@@ -48,8 +48,9 @@ export const petPostService = {
     return data;
   },
 
-  getPostById: async (id: string): Promise<PetPost> => {
-    const { data } = await api.get<PetPost>(`/pet-posts/${id}`);
+  getPostById: async (id: string, viewerId?: string): Promise<PetPost> => {
+    const url = viewerId ? `/pet-posts/${id}?viewerId=${viewerId}` : `/pet-posts/${id}`;
+    const { data } = await api.get<PetPost>(url);
     return data;
   },
 

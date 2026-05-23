@@ -61,8 +61,8 @@ export class PetPostsController {
   }
 
   @Get(':id')
-  async findOne(@Param('id') id: string) {
-    return this.petPostsService.findOne(id);
+  async findOne(@Param('id') id: string, @Query('viewerId') viewerId?: string) {
+    return this.petPostsService.findOne(id, viewerId);
   }
 
   @Patch(':id/status')

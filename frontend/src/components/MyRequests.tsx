@@ -23,9 +23,9 @@ interface PostImage {
 }
 
 interface Post {
-  id: number;
+  id: string;
   title: string;
-  city?: string;
+  city?: any;
   images?: PostImage[];
 }
 
@@ -67,7 +67,7 @@ export default function MyRequests() {
   const [requests, setRequests]     = useState<AdoptionRequest[]>([]);
   const [loadingPosts, setLoadingPosts] = useState(true);
   const [error, setError]           = useState<string | null>(null);
-  const [expandedId, setExpandedId] = useState<number | null>(null);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
   const [filter, setFilter]         = useState<FilterKey>('ALL');
 
   useEffect(() => {
@@ -251,7 +251,10 @@ export default function MyRequests() {
                           <h2 className="text-lg font-bold text-gray-900">{request.post?.title ?? 'İlan bulunamadı'}</h2>
                           <div className="flex flex-wrap items-center gap-3 mt-1.5 text-xs text-gray-400">
                             {request.post?.city && (
-                              <span className="flex items-center gap-1"><MapPin className="w-3 h-3" /> {request.post.city}</span>
+                              <span className="flex items-center gap-1">
+                                <MapPin className="w-3 h-3" />{' '}
+                                {typeof request.post.city === 'object' ? request.post.city.name : request.post.city}
+                              </span>
                             )}
                             <span className="flex items-center gap-1"><Clock3 className="w-3 h-3" /> {formatDate(request.createdAt)}</span>
                           </div>

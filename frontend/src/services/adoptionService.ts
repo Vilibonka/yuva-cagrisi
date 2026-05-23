@@ -12,8 +12,8 @@ export interface StatusHistoryItem {
 }
 
 export interface AdoptionRequest {
-  id: number;
-  postId: number;
+  id: string;
+  postId: string;
   status: RequestStatus;
   message: string;
   housingType?: string;
@@ -25,9 +25,9 @@ export interface AdoptionRequest {
   createdAt: string;
   reviewedAt?: string;
   post?: {
-    id: number;
+    id: string;
     title: string;
-    city?: string;
+    city?: any;
     images?: Array<{ imageUrl: string; isPrimary: boolean }>;
   };
   applicant?: {
@@ -40,7 +40,7 @@ export interface AdoptionRequest {
 }
 
 export interface SendRequestData {
-  postId: number;
+  postId: string;
   message: string;
   housingType: string;
   hasOtherPets: boolean;

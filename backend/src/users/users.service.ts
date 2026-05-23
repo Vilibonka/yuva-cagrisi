@@ -131,7 +131,8 @@ export class UsersService {
                 post: {
                     include: {
                         pet: true,
-                        images: true
+                        images: true,
+                        city: true
                     }
                 }
             },

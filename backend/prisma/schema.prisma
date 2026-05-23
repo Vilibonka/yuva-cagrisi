@@ -130,6 +130,7 @@ model PetPost {
   images           PostImage[]
   reports          PostReport[]
   savedBy          SavedPost[]
+  views            PostView[]
 
   @@index([petId])
   @@index([ownerUserId])
@@ -392,4 +393,15 @@ enum HousingType {
   DETACHED
   APARTMENT
   OTHER
+}
+
+model PostView {
+  id        String   @id @default(uuid())
+  postId    String
+  viewerId  String
+  createdAt DateTime @default(now())
+  post      PetPost  @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@unique([postId, viewerId])
+  @@index([postId])
 }

@@ -122,7 +122,8 @@ export class MessagesService {
   async getUserConversations(userId: string) {
     return this.prisma.conversation.findMany({
       where: {
-        participants: { some: { userId } }
+        participants: { some: { userId } },
+        lastMessageAt: { not: null },
       },
       include: {
         participants: {
@@ -158,21 +159,14 @@ export class MessagesService {
       throw new ForbiddenException('Bu kullanıcıyla iletişim engellenmiştir.');
     }
 
-    const whereClause: any = {
-      AND: [
-        { participants: { some: { userId } } },
-        { participants: { some: { userId: targetUserId } } }
-      ]
-    };
-
-    if (postId) {
-      whereClause.postId = postId;
-    } else {
-      whereClause.postId = null;
-    }
-
+    // Look for any existing conversation between the two users, regardless of postId
     const existing = await this.prisma.conversation.findFirst({
-      where: whereClause,
+      where: {
+        AND: [
+          { participants: { some: { userId } } },
+          { participants: { some: { userId: targetUserId } } }
+        ]
+      },
       include: { participants: true }
     });
 

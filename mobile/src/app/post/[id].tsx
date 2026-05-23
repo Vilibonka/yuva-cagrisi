@@ -1,9 +1,35 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import { LinearGradient } from 'expo-linear-gradient';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { Alert, Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  Alert,
+  Dimensions,
+  Image,
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import { AlertTriangle, CheckCircle2, Heart, MessageCircle, Pencil, Send, X, XCircle } from 'lucide-react-native';
+import {
+  AlertTriangle,
+  Calendar,
+  CheckCircle2,
+  Heart,
+  MapPin,
+  MessageCircle,
+  Pencil,
+  Send,
+  Shield,
+  Stethoscope,
+  Syringe,
+  User,
+  X,
+  XCircle,
+} from 'lucide-react-native';
 import { z } from 'zod';
 
 import { Badge, Button, ErrorState, Field, LoadingState, Section, colors } from '@/components/Design';
@@ -23,6 +49,9 @@ import {
 } from '@/lib/labels';
 import { emptyToUndefined, optionalPhoneField, optionalTrimmedText, requiredTrimmed } from '@/lib/validation';
 import { AdoptionRequest, PetPost, PostStatus, ReportReason, RequestStatus, SavedPost } from '@/types';
+
+const { width: SCREEN_WIDTH } = Dimensions.get('window');
+const IMAGE_HEIGHT = 340;
 
 const reportReasons = ['SPAM', 'INAPPROPRIATE', 'SCAM', 'OTHER'] as const satisfies readonly ReportReason[];
 const housingTypeOptions = ['', 'APARTMENT', 'DETACHED', 'OTHER'] as const;
@@ -78,6 +107,7 @@ export default function PostDetailScreen() {
   const [reviewingRequestId, setReviewingRequestId] = useState<string | null>(null);
   const [updatingStatus, setUpdatingStatus] = useState<PostStatus | null>(null);
   const [reportOpen, setReportOpen] = useState(false);
+  const [activeImageIndex, setActiveImageIndex] = useState(0);
   const {
     control,
     handleSubmit,
@@ -266,68 +296,134 @@ export default function PostDetailScreen() {
   const isAdmin = user?.role === 'ADMIN';
   const isOwner = isAuthenticated && user?.id === (post.owner?.id || post.ownerUserId);
   const isActivePost = post.status === 'ACTIVE' || !post.status;
+  const ownerInitial = post.owner?.fullName?.charAt(0).toUpperCase();
 
   return (
-    <ScrollView contentContainerStyle={styles.container}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.gallery}>
-        {images.length > 0 ? (
-          images.map((image, index) => <GalleryImage key={`${image.imageUrl}-${index}`} imageUrl={image.imageUrl} />)
-        ) : (
-          <PhotoPlaceholder />
-        )}
-      </ScrollView>
+    <ScrollView contentContainerStyle={styles.container} showsVerticalScrollIndicator={false}>
+      {/* Hero Image Gallery */}
+      <View style={styles.heroWrap}>
+        <ScrollView
+          horizontal
+          pagingEnabled
+          showsHorizontalScrollIndicator={false}
+          onMomentumScrollEnd={(e) => {
+            const index = Math.round(e.nativeEvent.contentOffset.x / SCREEN_WIDTH);
+            setActiveImageIndex(index);
+          }}
+        >
+          {images.length > 0 ? (
+            images.map((image, index) => (
+              <GalleryImage key={`${image.imageUrl}-${index}`} imageUrl={image.imageUrl} />
+            ))
+          ) : (
+            <PhotoPlaceholder />
+          )}
+        </ScrollView>
+        <LinearGradient colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.55)']} style={styles.heroOverlay} />
 
-      <Section>
-        <View style={styles.titleRow}>
-          <View style={styles.titleBlock}>
-            <View style={styles.badgeRow}>
-              <Badge label={postTypeLabels[post.postType]} tone="orange" />
-              {post.status ? <Badge label={postStatusLabels[post.status]} tone={getPostStatusTone(post.status)} /> : null}
-            </View>
-            <Text style={styles.title}>{post.title}</Text>
-          </View>
-          {!isOwner && !isAdmin ? (
-            <Pressable style={[styles.favorite, isFavorite && styles.favoriteActive]} onPress={toggleFavorite}>
-              <Heart color={isFavorite ? '#fff' : colors.danger} fill={isFavorite ? '#fff' : 'transparent'} size={22} />
-            </Pressable>
-          ) : null}
+        {/* Badges on image */}
+        <View style={styles.heroBadges}>
+          <Badge label={postTypeLabels[post.postType]} tone="orange" />
+          {post.status ? <Badge label={postStatusLabels[post.status]} tone={getPostStatusTone(post.status)} /> : null}
+          {post.isUrgent ? <Badge label="Acil" tone="red" /> : null}
         </View>
+
+        {/* Favorite button */}
+        {!isOwner && !isAdmin ? (
+          <Pressable style={[styles.heroFavorite, isFavorite && styles.heroFavoriteActive]} onPress={toggleFavorite}>
+            <Heart color={isFavorite ? '#fff' : colors.danger} fill={isFavorite ? '#fff' : 'transparent'} size={22} />
+          </Pressable>
+        ) : null}
+
+        {/* Image dots */}
+        {images.length > 1 ? (
+          <View style={styles.heroDots}>
+            {images.map((_, index) => (
+              <View key={index} style={[styles.heroDot, index === activeImageIndex && styles.heroDotActive]} />
+            ))}
+          </View>
+        ) : null}
+
+        {/* Bottom info on image */}
+        <View style={styles.heroBottom}>
+          <Text style={styles.heroTitle} numberOfLines={2}>{post.title}</Text>
+          <View style={styles.heroMeta}>
+            <View style={styles.heroMetaItem}>
+              <MapPin color="rgba(255,255,255,0.9)" size={14} />
+              <Text style={styles.heroMetaText}>{[post.city, post.district].filter(Boolean).join(', ')}</Text>
+            </View>
+            {post.pet?.species ? (
+              <View style={styles.heroGlassBadge}>
+                <Text style={styles.heroGlassText}>{speciesLabels[post.pet.species]}</Text>
+              </View>
+            ) : null}
+          </View>
+        </View>
+      </View>
+
+      <View style={styles.contentBody}>
+      {/* Pet Details */}
+      <Section title="Hayvan Bilgileri">
         <Text style={styles.description}>{post.description}</Text>
         <View style={styles.metaGrid}>
-          <Meta label="Adı" value={post.pet?.name || '-'} />
-          <Meta label="Şehir" value={post.city} />
-          <Meta label="İlçe" value={post.district || '-'} />
-          <Meta label="Tür" value={post.pet?.species ? speciesLabels[post.pet.species] : '-'} />
-          <Meta label="Cinsiyet" value={post.pet?.gender ? genderLabels[post.pet.gender] : '-'} />
-          <Meta label="Boyut" value={post.pet?.size ? sizeLabels[post.pet.size] : '-'} />
-          <Meta label="Yaş" value={post.pet?.estimatedAgeMonths ? `${post.pet.estimatedAgeMonths} ay` : '-'} />
-          <Meta label="Irk" value={post.pet?.breed || '-'} />
-          <Meta label="Renk" value={post.pet?.color || '-'} />
-          <Meta label="Aşı" value={formatBoolean(post.pet?.isVaccinated)} />
-          <Meta label="Kısır" value={formatBoolean(post.pet?.isNeutered)} />
+          {post.pet?.name ? <MetaChip icon={<User color={colors.primary} size={14} />} label="Adı" value={post.pet.name} /> : null}
+          <MetaChip icon={<MapPin color={colors.primary} size={14} />} label="Şehir" value={post.city} />
+          {post.district ? <MetaChip icon={<MapPin color={colors.teal} size={14} />} label="İlçe" value={post.district} /> : null}
+          {post.pet?.species ? <MetaChip label="Tür" value={speciesLabels[post.pet.species]} /> : null}
+          {post.pet?.gender ? <MetaChip label="Cinsiyet" value={genderLabels[post.pet.gender]} /> : null}
+          {post.pet?.size ? <MetaChip label="Boyut" value={sizeLabels[post.pet.size]} /> : null}
+          {post.pet?.estimatedAgeMonths ? <MetaChip icon={<Calendar color={colors.amber} size={14} />} label="Yaş" value={`${post.pet.estimatedAgeMonths} ay`} /> : null}
+          {post.pet?.breed ? <MetaChip label="Irk" value={post.pet.breed} /> : null}
+          {post.pet?.color ? <MetaChip label="Renk" value={post.pet.color} /> : null}
+          <MetaChip icon={<Syringe color={colors.success} size={14} />} label="Aşı" value={formatBoolean(post.pet?.isVaccinated)} highlight={post.pet?.isVaccinated} />
+          <MetaChip icon={<Shield color={colors.blue} size={14} />} label="Kısır" value={formatBoolean(post.pet?.isNeutered)} highlight={post.pet?.isNeutered} />
         </View>
-        {post.addressNote ? <Text style={styles.note}>Konum notu: {post.addressNote}</Text> : null}
-        {post.pet?.healthSummary ? <Text style={styles.note}>Sağlık: {post.pet.healthSummary}</Text> : null}
-        {post.pet?.vaccinationSummary ? <Text style={styles.note}>Aşı bilgisi: {post.pet.vaccinationSummary}</Text> : null}
-        {post.pet?.specialNeedsNote ? <Text style={styles.note}>Özel ihtiyaç: {post.pet.specialNeedsNote}</Text> : null}
-        {post.pet?.temperament ? <Text style={styles.note}>Karakter: {post.pet.temperament}</Text> : null}
       </Section>
 
-      <Section title="İlan Sahibi">
-        <Text style={styles.ownerName}>{post.owner?.fullName || 'İlan sahibi'}</Text>
-        <Text style={styles.ownerMeta}>{post.owner?.email || ''}</Text>
+      {/* Health & Notes */}
+      {(post.addressNote || post.pet?.healthSummary || post.pet?.vaccinationSummary || post.pet?.specialNeedsNote || post.pet?.temperament) ? (
+        <Section title="Sağlık ve Notlar">
+          {post.pet?.healthSummary ? <NoteCard icon={<Stethoscope color={colors.success} size={16} />} label="Sağlık Durumu" value={post.pet.healthSummary} /> : null}
+          {post.pet?.vaccinationSummary ? <NoteCard icon={<Syringe color={colors.primary} size={16} />} label="Aşı Bilgisi" value={post.pet.vaccinationSummary} /> : null}
+          {post.pet?.specialNeedsNote ? <NoteCard icon={<Heart color={colors.rose} size={16} />} label="Özel İhtiyaçlar" value={post.pet.specialNeedsNote} /> : null}
+          {post.pet?.temperament ? <NoteCard icon={<User color={colors.amber} size={16} />} label="Karakter" value={post.pet.temperament} /> : null}
+          {post.addressNote ? <NoteCard icon={<MapPin color={colors.teal} size={16} />} label="Konum Notu" value={post.addressNote} /> : null}
+        </Section>
+      ) : null}
+
+      {/* Owner Section */}
+      <View style={styles.ownerCard}>
+        <LinearGradient colors={['#f97316', '#fb923c', '#f59e0b']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.ownerGradient}>
+          <View style={styles.ownerInfo}>
+            <View style={styles.ownerAvatar}>
+              <Text style={styles.ownerAvatarText}>{ownerInitial || '?'}</Text>
+            </View>
+            <View style={styles.ownerText}>
+              <Text style={styles.ownerName}>{post.owner?.fullName || 'İlan sahibi'}</Text>
+              {post.owner?.email ? <Text style={styles.ownerEmail}>{post.owner.email}</Text> : null}
+            </View>
+          </View>
+          {isOwner ? (
+            <View style={styles.ownerBadgeWrap}>
+              <View style={styles.ownerBadge}>
+                <Text style={styles.ownerBadgeText}>Bu ilan sana ait</Text>
+              </View>
+            </View>
+          ) : null}
+        </LinearGradient>
         {!isOwner && !isAdmin ? (
-          <>
+          <View style={styles.ownerActions}>
             <Button title="Mesaj Gönder" icon={<MessageCircle color="#fff" size={18} />} onPress={startConversation} />
             <Button title="İlanı Şikayet Et" variant="ghost" icon={<AlertTriangle color={colors.primaryDark} size={18} />} onPress={() => setReportOpen(true)} />
-          </>
+          </View>
         ) : isAdmin ? (
-          <Button title="Yönetim Paneline Dön" variant="secondary" onPress={() => router.push('/admin' as never)} />
-        ) : (
-          <Badge label="Bu ilan sana ait" tone="blue" />
-        )}
-      </Section>
+          <View style={styles.ownerActions}>
+            <Button title="Yönetim Paneline Dön" variant="secondary" onPress={() => router.push('/admin' as never)} />
+          </View>
+        ) : null}
+      </View>
 
+      {/* Admin section */}
       {isAdmin ? (
         <Section title="Yönetim">
           <Text style={styles.description}>Admin olarak ilanları ve şikayetleri yönetim panelinden denetleyebilirsin.</Text>
@@ -335,6 +431,7 @@ export default function PostDetailScreen() {
         </Section>
       ) : isOwner ? (
         <>
+          {/* Owner Management */}
           <Section title="İlan Yönetimi">
             <Text style={styles.description}>İlanın son durumunu ve gelen başvuruları buradan yönetebilirsin.</Text>
             <Button
@@ -361,6 +458,7 @@ export default function PostDetailScreen() {
             </View>
           </Section>
 
+          {/* Owner Requests */}
           <Section title={`Başvurular (${ownerRequests.length})`}>
             {ownerRequests.length === 0 ? (
               <Text style={styles.description}>Bu ilana henüz başvuru gelmedi.</Text>
@@ -378,6 +476,7 @@ export default function PostDetailScreen() {
           </Section>
         </>
       ) : (
+        /* Adoption request section for other users */
         <Section title="Sahiplenme Başvurusu">
           {!isAuthenticated ? (
             <>
@@ -472,9 +571,12 @@ export default function PostDetailScreen() {
       )}
 
       <ReportModal postId={post.id} visible={reportOpen} onClose={() => setReportOpen(false)} />
+      </View>
     </ScrollView>
   );
 }
+
+/* ─── Sub-components ─── */
 
 function GalleryImage({ imageUrl }: { imageUrl: string }) {
   const [failed, setFailed] = useState(false);
@@ -482,22 +584,38 @@ function GalleryImage({ imageUrl }: { imageUrl: string }) {
 
   if (!uri) return <PhotoPlaceholder />;
 
-  return <Image source={{ uri }} style={styles.photo} onError={() => setFailed(true)} />;
+  return <Image source={{ uri }} style={styles.heroImage} onError={() => setFailed(true)} />;
 }
 
 function PhotoPlaceholder() {
   return (
-    <View style={styles.photoPlaceholder}>
-      <Text style={styles.photoPlaceholderText}>Görsel yok</Text>
+    <LinearGradient colors={['#fff7ed', '#f1ece6']} style={styles.heroPlaceholder}>
+      <Heart color="#c9bdb2" size={38} />
+      <Text style={styles.placeholderText}>Görsel yok</Text>
+    </LinearGradient>
+  );
+}
+
+function MetaChip({ icon, label, value, highlight }: { icon?: React.ReactNode; label: string; value: string; highlight?: boolean | null }) {
+  return (
+    <View style={[styles.metaChip, highlight && styles.metaChipHighlight]}>
+      {icon ? <View style={styles.metaChipIcon}>{icon}</View> : null}
+      <View style={styles.metaChipText}>
+        <Text style={styles.metaLabel}>{label}</Text>
+        <Text style={[styles.metaValue, highlight && styles.metaValueHighlight]}>{value}</Text>
+      </View>
     </View>
   );
 }
 
-function Meta({ label, value }: { label: string; value: string }) {
+function NoteCard({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
   return (
-    <View style={styles.metaItem}>
-      <Text style={styles.metaLabel}>{label}</Text>
-      <Text style={styles.metaValue}>{value}</Text>
+    <View style={styles.noteCard}>
+      <View style={styles.noteHeader}>
+        <View style={styles.noteIconWrap}>{icon}</View>
+        <Text style={styles.noteLabel}>{label}</Text>
+      </View>
+      <Text style={styles.noteValue}>{value}</Text>
     </View>
   );
 }
@@ -527,18 +645,27 @@ function RequestReviewCard({
     <View style={styles.requestCard}>
       <View style={styles.requestHeader}>
         <View style={styles.requestMain}>
-          <Text style={styles.requestUser}>{request.applicant?.fullName || 'Başvuran'}</Text>
-          <Text style={styles.ownerMeta}>{request.applicant?.email || '-'}</Text>
-          <Text style={styles.ownerMeta}>{request.contactPhone || request.applicant?.contactPhone || '-'}</Text>
+          <View style={styles.requestAvatarRow}>
+            <View style={styles.requestAvatar}>
+              <Text style={styles.requestAvatarText}>{request.applicant?.fullName?.charAt(0).toUpperCase() || '?'}</Text>
+            </View>
+            <View style={styles.requestNameBlock}>
+              <Text style={styles.requestUser}>{request.applicant?.fullName || 'Başvuran'}</Text>
+              <Text style={styles.requestMeta}>{request.applicant?.email || '-'}</Text>
+            </View>
+          </View>
+          {request.contactPhone || request.applicant?.contactPhone ? (
+            <Text style={styles.requestMeta}>{request.contactPhone || request.applicant?.contactPhone}</Text>
+          ) : null}
         </View>
         <Badge label={requestStatusLabels[request.status]} tone={getRequestStatusTone(request.status)} />
       </View>
       <RequestFact label="Mesaj" value={request.message} />
       <View style={styles.metaGrid}>
-        <Meta label="Konut tipi" value={formatHousingType(request.housingType)} />
-        <Meta label="Evcil hayvan" value={request.hasOtherPets ? 'Var' : 'Yok'} />
-        <Meta label="Çocuk" value={request.hasChildren ? 'Var' : 'Yok'} />
-        <Meta label="Tarih" value={formatDate(request.createdAt)} />
+        <MetaChip label="Konut tipi" value={formatHousingType(request.housingType)} />
+        <MetaChip label="Evcil hayvan" value={request.hasOtherPets ? 'Var' : 'Yok'} />
+        <MetaChip label="Çocuk" value={request.hasChildren ? 'Var' : 'Yok'} />
+        <MetaChip icon={<Calendar color={colors.amber} size={14} />} label="Tarih" value={formatDate(request.createdAt)} />
       </View>
       {request.experienceWithPets ? <RequestFact label="Deneyim" value={request.experienceWithPets} /> : null}
       {request.whyAdopt ? <RequestFact label="Sahiplenme nedeni" value={request.whyAdopt} /> : null}
@@ -560,10 +687,10 @@ function MyRequestSummary({ request }: { request: AdoptionRequest }) {
       <Text style={styles.description}>Bu ilana daha önce başvuru yaptın.</Text>
       <RequestFact label="Mesajın" value={request.message} />
       <View style={styles.metaGrid}>
-        <Meta label="Konut tipi" value={formatHousingType(request.housingType)} />
-        <Meta label="Evcil hayvan" value={request.hasOtherPets ? 'Var' : 'Yok'} />
-        <Meta label="Çocuk" value={request.hasChildren ? 'Var' : 'Yok'} />
-        <Meta label="Telefon" value={request.contactPhone || '-'} />
+        <MetaChip label="Konut tipi" value={formatHousingType(request.housingType)} />
+        <MetaChip label="Evcil hayvan" value={request.hasOtherPets ? 'Var' : 'Yok'} />
+        <MetaChip label="Çocuk" value={request.hasChildren ? 'Var' : 'Yok'} />
+        <MetaChip label="Telefon" value={request.contactPhone || '-'} />
       </View>
       {request.statusHistory?.length ? <StatusHistory history={request.statusHistory} /> : null}
     </>
@@ -572,8 +699,8 @@ function MyRequestSummary({ request }: { request: AdoptionRequest }) {
 
 function RequestFact({ label, value }: { label: string; value?: string | null }) {
   return (
-    <View style={styles.fact}>
-      <Text style={styles.metaLabel}>{label}</Text>
+    <View style={styles.factCard}>
+      <Text style={styles.factLabel}>{label}</Text>
       <Text style={styles.factText}>{value || '-'}</Text>
     </View>
   );
@@ -584,9 +711,12 @@ function StatusHistory({ history }: { history: NonNullable<AdoptionRequest['stat
     <View style={styles.history}>
       <Text style={styles.historyTitle}>Durum geçmişi</Text>
       {history.map((item, index) => (
-        <Text key={item.id || `${item.newStatus}-${index}`} style={styles.historyItem}>
-          {requestStatusLabels[item.newStatus]} - {formatDate(item.changedAt)}
-        </Text>
+        <View key={item.id || `${item.newStatus}-${index}`} style={styles.historyRow}>
+          <View style={styles.historyDot} />
+          <Text style={styles.historyItem}>
+            {requestStatusLabels[item.newStatus]} — {formatDate(item.changedAt)}
+          </Text>
+        </View>
       ))}
     </View>
   );
@@ -596,7 +726,9 @@ function ToggleRow({ label, value, onChange }: { label: string; value: boolean; 
   return (
     <Pressable style={[styles.toggle, value && styles.toggleActive]} onPress={() => onChange(!value)}>
       <Text style={[styles.toggleText, value && styles.toggleTextActive]}>{label}</Text>
-      <Text style={[styles.togglePill, value && styles.togglePillActive]}>{value ? 'Evet' : 'Hayır'}</Text>
+      <View style={[styles.togglePill, value && styles.togglePillActive]}>
+        <Text style={[styles.togglePillText, value && styles.togglePillTextActive]}>{value ? 'Evet' : 'Hayır'}</Text>
+      </View>
     </Pressable>
   );
 }
@@ -647,7 +779,9 @@ function ReportModal({ postId, visible, onClose }: { postId: string; visible: bo
         <View style={styles.modalCard}>
           <View style={styles.modalHeader}>
             <View style={styles.modalTitleRow}>
-              <AlertTriangle color={colors.danger} size={20} />
+              <View style={styles.modalIconWrap}>
+                <AlertTriangle color={colors.danger} size={18} />
+              </View>
               <Text style={styles.modalTitle}>İlanı Şikayet Et</Text>
             </View>
             <Pressable style={styles.closeButton} onPress={onClose}>
@@ -681,131 +815,398 @@ function ReportModal({ postId, visible, onClose }: { postId: string; visible: bo
   );
 }
 
+/* ─── Helpers ─── */
+
 function getRequestStatusTone(status: RequestStatus) {
-  if (status === 'APPROVED') return 'green';
-  if (status === 'REJECTED' || status === 'CANCELLED') return 'red';
-  return 'orange';
+  if (status === 'APPROVED') return 'green' as const;
+  if (status === 'REJECTED' || status === 'CANCELLED') return 'red' as const;
+  return 'orange' as const;
 }
 
 function getPostStatusTone(status: PostStatus) {
-  if (status === 'ACTIVE') return 'green';
-  if (status === 'ADOPTED') return 'blue';
-  if (status === 'CLOSED') return 'neutral';
-  return 'orange';
+  if (status === 'ACTIVE') return 'green' as const;
+  if (status === 'ADOPTED') return 'blue' as const;
+  if (status === 'CLOSED') return 'neutral' as const;
+  return 'orange' as const;
 }
 
+/* ─── Styles ─── */
+
 const styles = StyleSheet.create({
-  container: { gap: 16, padding: 16, paddingBottom: 32 },
-  gallery: { gap: 12, paddingRight: 16 },
-  photo: { backgroundColor: '#efe7df', borderRadius: 20, height: 280, width: 300 },
-  photoPlaceholder: {
-    alignItems: 'center',
+  container: { paddingBottom: 40 },
+  contentBody: { gap: 16, paddingHorizontal: 16, paddingTop: 16 },
+
+  /* ── Hero Image Gallery ── */
+  heroWrap: {
     backgroundColor: '#efe7df',
-    borderRadius: 20,
-    height: 240,
-    justifyContent: 'center',
-    width: 300,
+    height: IMAGE_HEIGHT,
+    overflow: 'hidden',
+    position: 'relative',
   },
-  photoPlaceholderText: { color: colors.muted, fontWeight: '800' },
-  titleRow: { alignItems: 'flex-start', flexDirection: 'row', gap: 12, justifyContent: 'space-between' },
-  titleBlock: { flex: 1, gap: 10 },
-  badgeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  title: { color: colors.ink, fontSize: 25, fontWeight: '900', lineHeight: 31 },
-  favorite: {
+  heroImage: {
+    height: IMAGE_HEIGHT,
+    width: SCREEN_WIDTH,
+  },
+  heroPlaceholder: {
     alignItems: 'center',
-    backgroundColor: '#fff4ed',
-    borderRadius: 999,
-    height: 48,
+    gap: 10,
+    height: IMAGE_HEIGHT,
     justifyContent: 'center',
-    width: 48,
+    width: SCREEN_WIDTH,
   },
-  favoriteActive: { backgroundColor: colors.danger },
-  description: { color: colors.muted, fontSize: 15, lineHeight: 23 },
-  metaGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  metaItem: {
-    backgroundColor: '#fbf7f3',
-    borderColor: colors.line,
-    borderRadius: 14,
+  placeholderText: { color: '#a79d94', fontSize: 14, fontWeight: '800' },
+  heroOverlay: {
+    bottom: 0,
+    height: IMAGE_HEIGHT * 0.55,
+    left: 0,
+    position: 'absolute',
+    right: 0,
+  },
+  heroBadges: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    left: 16,
+    position: 'absolute',
+    top: 16,
+  },
+  heroFavorite: {
+    alignItems: 'center',
+    backgroundColor: 'rgba(255,255,255,0.92)',
+    borderRadius: 999,
+    height: 46,
+    justifyContent: 'center',
+    position: 'absolute',
+    right: 16,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.15,
+    shadowRadius: 10,
+    top: 16,
+    width: 46,
+    elevation: 4,
+  },
+  heroFavoriteActive: { backgroundColor: colors.danger },
+  heroDots: {
+    bottom: 62,
+    flexDirection: 'row',
+    gap: 7,
+    justifyContent: 'center',
+    left: 0,
+    position: 'absolute',
+    right: 0,
+  },
+  heroDot: {
+    backgroundColor: 'rgba(255,255,255,0.45)',
+    borderRadius: 999,
+    height: 7,
+    width: 7,
+  },
+  heroDotActive: {
+    backgroundColor: '#fff',
+    width: 22,
+  },
+  heroBottom: {
+    bottom: 0,
+    gap: 8,
+    left: 0,
+    padding: 16,
+    position: 'absolute',
+    right: 0,
+  },
+  heroTitle: {
+    color: '#fff',
+    fontSize: 24,
+    fontWeight: '900',
+    lineHeight: 30,
+    textShadowColor: 'rgba(0,0,0,0.25)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 4,
+  },
+  heroMeta: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 10,
+  },
+  heroMetaItem: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 5,
+  },
+  heroMetaText: {
+    color: 'rgba(255,255,255,0.92)',
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  heroGlassBadge: {
+    backgroundColor: 'rgba(255,255,255,0.22)',
+    borderColor: 'rgba(255,255,255,0.3)',
+    borderRadius: 12,
     borderWidth: 1,
-    minWidth: '47%',
-    padding: 12,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
   },
-  metaLabel: { color: colors.muted, fontSize: 12, fontWeight: '800' },
-  metaValue: { color: colors.ink, fontSize: 14, fontWeight: '900', marginTop: 3 },
-  note: { color: colors.ink, fontSize: 14, fontWeight: '700', lineHeight: 21 },
-  ownerName: { color: colors.ink, fontSize: 18, fontWeight: '900' },
-  ownerMeta: { color: colors.muted, fontSize: 13 },
-  actionRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  requestCard: {
+  heroGlassText: {
+    color: '#fff',
+    fontSize: 12,
+    fontWeight: '900',
+  },
+
+  /* ── Content ── */
+  description: { color: colors.muted, fontSize: 15, lineHeight: 23 },
+  metaGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+  },
+  metaChip: {
+    alignItems: 'center',
     backgroundColor: '#fbf7f3',
     borderColor: colors.line,
     borderRadius: 16,
     borderWidth: 1,
+    flexDirection: 'row',
+    gap: 8,
+    minWidth: '47%',
+    padding: 12,
+  },
+  metaChipHighlight: {
+    backgroundColor: '#e9f8f1',
+    borderColor: '#bbf7d0',
+  },
+  metaChipIcon: {
+    alignItems: 'center',
+    backgroundColor: 'rgba(249,115,22,0.08)',
+    borderRadius: 10,
+    height: 30,
+    justifyContent: 'center',
+    width: 30,
+  },
+  metaChipText: { flex: 1, gap: 2 },
+  metaLabel: { color: colors.muted, fontSize: 11, fontWeight: '800' },
+  metaValue: { color: colors.ink, fontSize: 14, fontWeight: '900' },
+  metaValueHighlight: { color: colors.success },
+
+  /* ── Note Cards ── */
+  noteCard: {
+    backgroundColor: '#fbf7f3',
+    borderColor: colors.line,
+    borderRadius: 16,
+    borderWidth: 1,
+    gap: 8,
+    padding: 14,
+  },
+  noteHeader: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 8,
+  },
+  noteIconWrap: {
+    alignItems: 'center',
+    backgroundColor: 'rgba(249,115,22,0.08)',
+    borderRadius: 10,
+    height: 32,
+    justifyContent: 'center',
+    width: 32,
+  },
+  noteLabel: { color: colors.ink, fontSize: 13, fontWeight: '900' },
+  noteValue: { color: colors.muted, fontSize: 14, fontWeight: '700', lineHeight: 21 },
+
+  /* ── Owner Card ── */
+  ownerCard: {
+    borderColor: 'rgba(255,210,184,0.7)',
+    borderRadius: 22,
+    borderWidth: 1,
+
+    overflow: 'hidden',
+    shadowColor: '#f97316',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.12,
+    shadowRadius: 18,
+    elevation: 4,
+  },
+  ownerGradient: {
+    padding: 18,
+  },
+  ownerInfo: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 14,
+  },
+  ownerAvatar: {
+    alignItems: 'center',
+    backgroundColor: 'rgba(255,255,255,0.25)',
+    borderColor: 'rgba(255,255,255,0.4)',
+    borderRadius: 999,
+    borderWidth: 2,
+    height: 56,
+    justifyContent: 'center',
+    width: 56,
+  },
+  ownerAvatarText: { color: '#fff', fontSize: 22, fontWeight: '900' },
+  ownerText: { flex: 1, gap: 3 },
+  ownerName: { color: '#fff', fontSize: 18, fontWeight: '900' },
+  ownerEmail: { color: 'rgba(255,255,255,0.82)', fontSize: 13, fontWeight: '700' },
+  ownerBadgeWrap: { marginTop: 12 },
+  ownerBadge: {
+    alignSelf: 'flex-start',
+    backgroundColor: 'rgba(255,255,255,0.25)',
+    borderColor: 'rgba(255,255,255,0.4)',
+    borderRadius: 999,
+    borderWidth: 1,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
+  ownerBadgeText: { color: '#fff', fontSize: 12, fontWeight: '900' },
+  ownerActions: {
+    backgroundColor: colors.surface,
+    gap: 10,
+    padding: 16,
+  },
+
+  /* ── Request Card ── */
+  requestCard: {
+    backgroundColor: '#fbf7f3',
+    borderColor: colors.line,
+    borderRadius: 18,
+    borderWidth: 1,
     gap: 12,
     padding: 14,
   },
-  requestHeader: { alignItems: 'flex-start', flexDirection: 'row', gap: 12, justifyContent: 'space-between' },
-  requestMain: { flex: 1, gap: 3 },
-  requestUser: { color: colors.ink, fontSize: 17, fontWeight: '900' },
-  fact: {
+  requestHeader: {
+    alignItems: 'flex-start',
+    flexDirection: 'row',
+    gap: 12,
+    justifyContent: 'space-between',
+  },
+  requestMain: { flex: 1, gap: 4 },
+  requestAvatarRow: { alignItems: 'center', flexDirection: 'row', gap: 10 },
+  requestAvatar: {
+    alignItems: 'center',
+    backgroundColor: colors.primary,
+    borderRadius: 999,
+    height: 36,
+    justifyContent: 'center',
+    width: 36,
+  },
+  requestAvatarText: { color: '#fff', fontSize: 14, fontWeight: '900' },
+  requestNameBlock: { flex: 1, gap: 2 },
+  requestUser: { color: colors.ink, fontSize: 16, fontWeight: '900' },
+  requestMeta: { color: colors.muted, fontSize: 12, fontWeight: '700' },
+
+  /* ── Fact Card ── */
+  factCard: {
     backgroundColor: colors.surface,
     borderColor: colors.line,
-    borderRadius: 14,
+    borderRadius: 16,
     borderWidth: 1,
-    gap: 5,
-    padding: 12,
+    gap: 6,
+    padding: 14,
   },
-  factText: { color: colors.ink, fontSize: 14, fontWeight: '700', lineHeight: 20 },
-  history: { gap: 5 },
+  factLabel: { color: colors.muted, fontSize: 12, fontWeight: '900' },
+  factText: { color: colors.ink, fontSize: 14, fontWeight: '700', lineHeight: 21 },
+
+  /* ── Status History ── */
+  history: {
+    borderColor: colors.line,
+    borderLeftWidth: 2,
+    gap: 8,
+    marginLeft: 6,
+    paddingLeft: 14,
+  },
   historyTitle: { color: colors.ink, fontSize: 13, fontWeight: '900' },
+  historyRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 8,
+  },
+  historyDot: {
+    backgroundColor: colors.primary,
+    borderRadius: 999,
+    height: 8,
+    left: -19,
+    position: 'absolute',
+    width: 8,
+  },
   historyItem: { color: colors.muted, fontSize: 12, fontWeight: '700' },
+
+  /* ── Toggles & Choices ── */
+  actionRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   toggle: {
     alignItems: 'center',
     backgroundColor: '#fbf7f3',
     borderColor: colors.line,
-    borderRadius: 14,
+    borderRadius: 16,
     borderWidth: 1,
     flexDirection: 'row',
     gap: 10,
     justifyContent: 'space-between',
-    padding: 13,
+    padding: 14,
   },
-  toggleActive: { backgroundColor: '#fff4ed', borderColor: '#ffd2b8' },
+  toggleActive: { backgroundColor: '#fff1e6', borderColor: colors.lineStrong },
   toggleText: { color: colors.muted, flex: 1, fontSize: 14, fontWeight: '800' },
   toggleTextActive: { color: colors.ink },
-  togglePill: { color: colors.muted, fontSize: 12, fontWeight: '900' },
-  togglePillActive: { color: colors.primaryDark },
+  togglePill: {
+    backgroundColor: '#f1ece6',
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+  },
+  togglePillActive: { backgroundColor: colors.primary },
+  togglePillText: { color: colors.muted, fontSize: 12, fontWeight: '900' },
+  togglePillTextActive: { color: '#fff' },
   choiceWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   choice: {
     backgroundColor: '#fbf7f3',
     borderColor: colors.line,
     borderRadius: 999,
     borderWidth: 1,
-    paddingHorizontal: 12,
-    paddingVertical: 9,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
   },
-  choiceActive: { backgroundColor: colors.danger, borderColor: colors.danger },
-  choiceText: { color: colors.muted, fontWeight: '800' },
+  choiceActive: { backgroundColor: colors.primary, borderColor: colors.primary },
+  choiceText: { color: colors.muted, fontSize: 13, fontWeight: '900' },
   choiceTextActive: { color: '#fff' },
+
+  /* ── Modal ── */
   modalBackdrop: {
-    backgroundColor: 'rgba(0,0,0,0.35)',
+    backgroundColor: 'rgba(0,0,0,0.4)',
     flex: 1,
     justifyContent: 'center',
-    padding: 16,
+    padding: 20,
   },
   modalCard: {
     backgroundColor: colors.surface,
-    borderRadius: 18,
+    borderColor: 'rgba(255,210,184,0.7)',
+    borderRadius: 24,
+    borderWidth: 1,
     gap: 14,
-    padding: 16,
+    padding: 20,
+    shadowColor: '#f97316',
+    shadowOffset: { width: 0, height: 12 },
+    shadowOpacity: 0.15,
+    shadowRadius: 24,
+    elevation: 8,
   },
-  modalHeader: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
-  modalTitleRow: { alignItems: 'center', flexDirection: 'row', gap: 8 },
-  modalTitle: { color: colors.ink, fontSize: 17, fontWeight: '900' },
+  modalHeader: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  modalTitleRow: { alignItems: 'center', flexDirection: 'row', gap: 10 },
+  modalIconWrap: {
+    alignItems: 'center',
+    backgroundColor: '#fee2e2',
+    borderRadius: 12,
+    height: 36,
+    justifyContent: 'center',
+    width: 36,
+  },
+  modalTitle: { color: colors.ink, fontSize: 18, fontWeight: '900' },
   closeButton: {
     alignItems: 'center',
-    backgroundColor: '#f1ece6',
-    borderRadius: 999,
+    backgroundColor: '#fbf7f3',
+    borderRadius: 12,
     height: 36,
     justifyContent: 'center',
     width: 36,

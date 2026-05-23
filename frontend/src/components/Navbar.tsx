@@ -4,7 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
-import { User, LogOut, Heart, Settings, PlusSquare, LayoutDashboard, Bell, MessageSquare, X, Clock, Info } from 'lucide-react';
+import { User, LogOut, Heart, Settings, PlusSquare, LayoutDashboard, Bell, MessageSquare, X, Clock, Info, Shield, AlertTriangle, PawPrint } from 'lucide-react';
 import { useSocket } from '@/hooks/useSocket';
 import toast from 'react-hot-toast';
 import api from '@/api';
@@ -291,19 +291,23 @@ export default function Navbar() {
                 </button>
                 <div className="absolute right-0 top-full mt-2 w-52 origin-top-right rounded-2xl border border-gray-100 bg-white p-2 shadow-2xl shadow-gray-200/60 transition-all scale-95 opacity-0 invisible group-hover:scale-100 group-hover:opacity-100 group-hover:visible z-[100]">
                   {user?.role !== 'ADMIN' && (
-                    <Link href="/profile/settings" className="flex items-center gap-3 rounded-xl px-4 py-2.5 text-sm text-gray-600 hover:bg-gray-50 transition">
-                      <User className="h-4 w-4" /> Profil
-                    </Link>
-                  )}
-                  {user?.role !== 'ADMIN' && (
-                    <Link href="/my-requests" className="flex items-center gap-3 rounded-xl px-4 py-2.5 text-sm text-gray-600 hover:bg-gray-50 transition">
-                      <LayoutDashboard className="h-4 w-4" /> Başvurularım
-                    </Link>
-                  )}
-                  {user?.role !== 'ADMIN' && (
-                    <Link href="/my-listings" className="flex items-center gap-3 rounded-xl px-4 py-2.5 text-sm text-gray-600 hover:bg-gray-50 transition">
-                      <PlusSquare className="h-4 w-4" /> İlanlarım
-                    </Link>
+                    <>
+                      <Link href="/profile/settings" className="flex items-center gap-3 rounded-xl px-4 py-2.5 text-sm text-gray-600 hover:bg-gray-50 transition">
+                        <User className="h-4 w-4" /> Profil
+                      </Link>
+                      <Link href="/my-requests" className="flex items-center gap-3 rounded-xl px-4 py-2.5 text-sm text-gray-600 hover:bg-gray-50 transition">
+                        <Heart className="h-4 w-4" /> Başvurularım
+                      </Link>
+                      <Link href="/my-listings" className="flex items-center gap-3 rounded-xl px-4 py-2.5 text-sm text-gray-600 hover:bg-gray-50 transition">
+                        <PawPrint className="h-4 w-4" /> İlanlarım
+                      </Link>
+                      <Link href="/profile/privacy" className="flex items-center gap-3 rounded-xl px-4 py-2.5 text-sm text-gray-600 hover:bg-gray-50 transition">
+                        <Shield className="h-4 w-4" /> Gizlilik ve Güvenlik
+                      </Link>
+                      <Link href="/profile/reports" className="flex items-center gap-3 rounded-xl px-4 py-2.5 text-sm text-gray-600 hover:bg-gray-50 transition">
+                        <AlertTriangle className="h-4 w-4" /> Şikayetlerim
+                      </Link>
+                    </>
                   )}
 
                   <div className="my-1.5 border-t border-gray-100" />

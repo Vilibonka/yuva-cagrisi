@@ -49,4 +49,26 @@ export class ReportsService {
 
     return report;
   }
+
+  async getMyReports(userId: string) {
+    return this.prisma.postReport.findMany({
+      where: {
+        reportedByUserId: userId
+      },
+      include: {
+        post: {
+          select: {
+            id: true,
+            title: true,
+            city: true,
+            status: true,
+            images: true
+          }
+        }
+      },
+      orderBy: {
+        createdAt: 'desc'
+      }
+    });
+  }
 }

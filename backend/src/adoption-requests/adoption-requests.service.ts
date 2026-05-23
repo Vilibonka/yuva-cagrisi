@@ -27,6 +27,7 @@ const adoptionRequestInclude = {
     include: {
       pet: true,
       images: true,
+      city: true,
       owner: {
         select: {
           id: true,

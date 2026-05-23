@@ -260,7 +260,36 @@ export class PetPostsService {
     };
   }
 
-  async findOne(postId: string) {
+  async findOne(postId: string, viewerId?: string) {
+    const checkPost = await this.prisma.petPost.findUnique({ where: { id: postId } });
+    if (!checkPost) {
+      throw new NotFoundException('Post not found');
+    }
+
+    if (viewerId) {
+      try {
+        await this.prisma.postView.create({
+          data: {
+            postId,
+            viewerId,
+          },
+        });
+
+        await this.prisma.petPost.update({
+          where: { id: postId },
+          data: {
+            viewCount: {
+              increment: 1,
+            },
+          },
+        });
+      } catch (err: any) {
+        if (err.code !== 'P2002') {
+          console.error('Error tracking post view:', err);
+        }
+      }
+    }
+
     const post = await this.prisma.petPost.findUnique({
       where: { id: postId },
       include: {
@@ -273,13 +302,9 @@ export class PetPostsService {
       },
     });
 
-    if (!post) {
-      throw new NotFoundException('Post not found');
-    }
-
     return {
       ...post,
-      city: post.city?.name || 'Bilinmiyor'
+      city: post?.city?.name || 'Bilinmiyor'
     };
   }
 

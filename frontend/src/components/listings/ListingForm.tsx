@@ -31,6 +31,7 @@ export const listingSchema = z.object({
   postType: z.enum(["FOUND_STRAY", "REHOME_OWNED_PET", "TEMP_HOME_NEEDED"], {
     message: "Lütfen bir ilan türü seçin.",
   }),
+  title: z.string().min(5, "Lütfen en az 5 karakterden oluşan bir ilan başlığı girin.").max(80, "İlan başlığı en fazla 80 karakter olmalıdır."),
   name: z.string().optional(),
   species: z.enum(["Dog", "Cat", "Bird", "Rabbit", "Other"], {
     message: "Lütfen bir tür seçin.",
@@ -84,11 +85,7 @@ export function buildListingFormData(
   if (data.isUrgent) healthInfo.push("ACİL DURUM / TIBBİ İHTİYAÇ!");
   const healthSummary = healthInfo.length > 0 ? healthInfo.join(", ") : "Belirtilmedi";
 
-  const title = data.name
-    ? `${data.city} - Yuva arayan ${data.name}`
-    : `${data.city} - Yuva arayan ${
-        data.species === "Dog" ? "Köpek" : data.species === "Cat" ? "Kedi" : "Dost"
-      }`;
+  const title = data.title;
 
   formData.append("species", mappedSpecies);
   formData.append("gender", mappedGender);
@@ -187,6 +184,7 @@ export default function ListingForm({
     resolver: zodResolver(listingSchema),
     defaultValues: {
       postType: "FOUND_STRAY",
+      title: "",
       isNeutered: false,
       isVaccinated: false,
       isUrgent: false,
@@ -197,7 +195,7 @@ export default function ListingForm({
 
   // Re-populate form when defaultValues change (edit mode data arrives asynchronously)
   useEffect(() => {
-    if (defaultValues) reset({ postType: "FOUND_STRAY", isNeutered: false, isVaccinated: false, isUrgent: false, size: "MEDIUM", ...defaultValues });
+    if (defaultValues) reset({ postType: "FOUND_STRAY", title: "", isNeutered: false, isVaccinated: false, isUrgent: false, size: "MEDIUM", ...defaultValues });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [defaultValues]);
 
@@ -344,6 +342,20 @@ export default function ListingForm({
                   <option value="TEMP_HOME_NEEDED">Geçici Yuva Arıyorum</option>
                 </select>
                 <FieldError message={errors.postType?.message} />
+              </div>
+
+              <div className="sm:col-span-2">
+                <label htmlFor="title" className="block text-xs font-bold uppercase tracking-wider text-gray-400 mb-1.5">
+                  İlan Başlığı <span className="text-red-400">*</span>
+                </label>
+                <input
+                  type="text"
+                  id="title"
+                  {...register("title")}
+                  className={inputCls(!!errors.title)}
+                  placeholder="Örn. Pamuk için ömürlük, sevgi dolu sıcak bir yuva arıyoruz..."
+                />
+                <FieldError message={errors.title?.message} />
               </div>
 
               <div>
