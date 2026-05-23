@@ -40,7 +40,7 @@ function getPrimaryImage(post: PetPost) {
 
 export default function MyListings() {
   const router = useRouter();
-  const { user, isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading } = useAuth();
   const [posts, setPosts] = useState<PetPost[]>([]);
   const [loadingPosts, setLoadingPosts] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -167,11 +167,7 @@ export default function MyListings() {
             const imageUrl = buildMediaUrl(primaryImage?.imageUrl);
             const config = statusConfig[post.status] || statusConfig.DRAFT;
             const StatusIcon = config.icon;
-            // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-            // @ts-ignore
-            const pendingRequests = post.adoptionRequests?.filter((r: any) => r.status === 'PENDING').length || 0;
-            // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-            // @ts-ignore
+            const pendingRequests = post.adoptionRequests?.filter((r) => r.status === 'PENDING').length || 0;
             const totalRequests = post.adoptionRequests?.length || 0;
 
             return (

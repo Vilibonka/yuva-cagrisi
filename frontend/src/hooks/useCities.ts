@@ -16,7 +16,7 @@ export function useCities() {
           setCities(data);
         }
       })
-      .catch((err) => {
+      .catch(() => {
         if (active) {
           setError('Şehir listesi yüklenemedi.');
         }

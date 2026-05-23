@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Phone, PawPrint, Loader2, Mail, Home, UserCheck, Shield } from 'lucide-react';
+import { Phone, PawPrint, Loader2, Mail, Home, UserCheck } from 'lucide-react';
 import RequestStatusBadge from '@/components/RequestStatusBadge';
 import { AdoptionRequest, RequestStatus } from '@/services/adoptionService';
 import { housingTypeMap } from '@/constants/petMaps';

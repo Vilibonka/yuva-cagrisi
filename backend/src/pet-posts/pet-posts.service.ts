@@ -266,7 +266,7 @@ export class PetPostsService {
       throw new NotFoundException('Post not found');
     }
 
-    if (viewerId) {
+    if (viewerId && viewerId !== checkPost.ownerUserId) {
       try {
         await this.prisma.postView.create({
           data: {

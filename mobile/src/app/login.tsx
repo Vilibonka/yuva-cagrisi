@@ -7,7 +7,7 @@ import { router, type Href, useLocalSearchParams } from 'expo-router';
 import { Eye, EyeOff, Lock, Mail, PawPrint } from 'lucide-react-native';
 import { z } from 'zod';
 
-import { Button, Field, colors } from '@/components/Design';
+import { Button, Field, colors, useSafeBottomPadding } from '@/components/Design';
 import { useAuth } from '@/context/AuthContext';
 import { getApiErrorMessage } from '@/lib/errors';
 import { getPostAuthRedirectTarget, getRedirectTarget } from '@/lib/navigation';
@@ -23,6 +23,7 @@ type LoginFormValues = z.infer<typeof loginSchema>;
 export default function LoginScreen() {
   const { signIn } = useAuth();
   const { redirectTo } = useLocalSearchParams<{ redirectTo?: string }>();
+  const bottomPadding = useSafeBottomPadding(28);
   const [error, setError] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
   const {
@@ -50,7 +51,7 @@ export default function LoginScreen() {
 
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.flex}>
-      <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={[styles.container, { paddingBottom: bottomPadding }]} keyboardShouldPersistTaps="handled">
         <LinearGradient colors={['#f97316', '#fb923c', '#f59e0b']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
           <View style={styles.heroPatternOne} />
           <View style={styles.heroPatternTwo} />
@@ -144,7 +145,7 @@ export default function LoginScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  container: { gap: 18, padding: 16, paddingBottom: 32 },
+  container: { gap: 18, padding: 16 },
   hero: {
     borderRadius: 28,
     minHeight: 260,

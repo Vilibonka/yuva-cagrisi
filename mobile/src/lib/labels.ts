@@ -1,4 +1,4 @@
-import { AnimalSize, Gender, NotificationType, PostStatus, PostType, ReportReason, RequestStatus, Species } from '@/types';
+import { AnimalSize, Gender, NotificationType, PostStatus, PostType, ReportReason, ReportStatus, RequestStatus, Species } from '@/types';
 
 export const speciesLabels: Record<Species, string> = {
   DOG: 'Köpek',
@@ -46,6 +46,13 @@ export const reportReasonLabels: Record<ReportReason, string> = {
   INAPPROPRIATE: 'Uygunsuz İçerik',
   SCAM: 'Dolandırıcılık Şüphesi',
   OTHER: 'Diğer',
+};
+
+export const reportStatusLabels: Record<ReportStatus, string> = {
+  OPEN: 'İnceleniyor',
+  REVIEWED: 'İncelendi',
+  DISMISSED: 'Reddedildi',
+  REMOVED: 'İlan Kaldırıldı',
 };
 
 export const notificationTypeLabels: Record<NotificationType, string> = {

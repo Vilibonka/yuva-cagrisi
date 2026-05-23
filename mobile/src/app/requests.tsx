@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, StyleSheet, Text } from 'react-native';
 import { router } from 'expo-router';
 
-import { Badge, EmptyState, ErrorState, SkeletonList, colors } from '@/components/Design';
+import { Badge, EmptyState, ErrorState, SkeletonList, colors, useSafeBottomPadding } from '@/components/Design';
 import { useAuth } from '@/context/AuthContext';
 import api from '@/lib/api';
 import { getApiErrorMessage } from '@/lib/errors';
@@ -11,6 +11,7 @@ import { AdoptionRequest } from '@/types';
 
 export default function RequestsScreen() {
   const { isAuthenticated, isLoading, user } = useAuth();
+  const bottomPadding = useSafeBottomPadding(28);
   const [requests, setRequests] = useState<AdoptionRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -65,7 +66,7 @@ export default function RequestsScreen() {
     <FlatList
       data={requests}
       keyExtractor={(item) => item.id}
-      contentContainerStyle={styles.list}
+      contentContainerStyle={[styles.list, { paddingBottom: bottomPadding }]}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.primary} />}
       ListEmptyComponent={<EmptyState title="Henüz başvuru yok" description="İlan detayından sahiplenme başvurusu gönderebilirsin." />}
       renderItem={({ item }) => {
@@ -86,7 +87,7 @@ export default function RequestsScreen() {
 }
 
 const styles = StyleSheet.create({
-  list: { gap: 12, padding: 16, paddingBottom: 32 },
+  list: { gap: 12, padding: 16 },
   card: {
     backgroundColor: colors.surface,
     borderColor: colors.line,

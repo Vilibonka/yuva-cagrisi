@@ -4,6 +4,7 @@ import {
   ActivityIndicator,
   Pressable,
   ScrollView,
+  ScrollViewProps,
   StyleSheet,
   StyleProp,
   Text,
@@ -109,6 +110,31 @@ export function useToast() {
     } satisfies ToastContextValue;
   }
   return context;
+}
+
+export function useSafeBottomPadding(extra = 24, minimum = 12) {
+  const insets = useSafeAreaInsets();
+  return Math.max(insets.bottom, minimum) + extra;
+}
+
+export function ScreenScrollView({
+  contentContainerStyle,
+  bottomExtra = 24,
+  children,
+  ...props
+}: ScrollViewProps & { bottomExtra?: number }) {
+  const paddingBottom = useSafeBottomPadding(bottomExtra);
+
+  return (
+    <ScrollView
+      showsVerticalScrollIndicator={false}
+      keyboardShouldPersistTaps="handled"
+      contentContainerStyle={[contentContainerStyle, { paddingBottom }]}
+      {...props}
+    >
+      {children}
+    </ScrollView>
+  );
 }
 
 interface ButtonProps {

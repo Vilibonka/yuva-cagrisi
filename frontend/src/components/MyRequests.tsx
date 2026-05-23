@@ -25,7 +25,7 @@ interface PostImage {
 interface Post {
   id: string;
   title: string;
-  city?: any;
+  city?: string | { name?: string | null } | null;
   images?: PostImage[];
 }
 
@@ -63,7 +63,7 @@ const FILTER_TABS: { key: FilterKey; label: string }[] = [
 
 export default function MyRequests() {
   const router = useRouter();
-  const { user, isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading } = useAuth();
   const [requests, setRequests]     = useState<AdoptionRequest[]>([]);
   const [loadingPosts, setLoadingPosts] = useState(true);
   const [error, setError]           = useState<string | null>(null);

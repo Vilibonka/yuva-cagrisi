@@ -8,7 +8,7 @@ export interface SavedPostSummary {
   post: {
     id: string;
     title: string;
-    city?: any;
+    city?: string | { name?: string | null } | null;
     pet?: { species?: string };
     images?: Array<{ imageUrl: string; isPrimary?: boolean }>;
   };

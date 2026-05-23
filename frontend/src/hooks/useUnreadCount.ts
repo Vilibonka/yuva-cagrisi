@@ -3,6 +3,10 @@ import { useAuth } from '@/context/AuthContext';
 import { useSocket } from '@/context/SocketContext';
 import api from '@/api';
 
+interface NotificationPayload {
+  type?: string;
+}
+
 export function useUnreadCount() {
   const { isAuthenticated } = useAuth();
   const { socket } = useSocket();
@@ -35,7 +39,7 @@ export function useUnreadCount() {
   useEffect(() => {
     if (!socket) return;
 
-    const handleNotification = (notification: any) => {
+    const handleNotification = (notification: NotificationPayload) => {
       if (notification.type === 'NEW_MESSAGE') {
         setUnreadMessages((prev) => prev + 1);
       } else {

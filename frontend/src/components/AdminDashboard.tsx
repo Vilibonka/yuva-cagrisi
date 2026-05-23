@@ -15,6 +15,12 @@ import AdminAddUserModal from './admin/AdminAddUserModal';
 
 type Tab = 'OVERVIEW' | 'USERS' | 'REPORTS' | 'POSTS';
 
+function getErrorMessage(error: unknown, fallback: string) {
+  const response = (error as { response?: { data?: { message?: string | string[] } } }).response;
+  const message = response?.data?.message;
+  return Array.isArray(message) ? message.join(', ') : message || fallback;
+}
+
 export default function AdminDashboard() {
   const { user, isLoading } = useAuth();
   const router = useRouter();
@@ -62,11 +68,6 @@ export default function AdminDashboard() {
     }
   }, []);
 
-  useEffect(() => {
-    if (user?.role === 'ADMIN') fetchData(searchQuery);
-  }, [user, fetchData]);
-
-  // Debounce search query
   useEffect(() => {
     const timer = setTimeout(() => {
       if (user?.role === 'ADMIN') fetchData(searchQuery);
@@ -146,8 +147,8 @@ export default function AdminDashboard() {
       setUsers([res, ...users]);
       setShowAddUserModal(false);
       setNewUserData({ fullName: '', email: '', password: '', role: 'USER' });
-    } catch (err: any) {
-      alert(err.response?.data?.message || 'Kullanıcı oluşturulamadı.');
+    } catch (err: unknown) {
+      alert(getErrorMessage(err, 'Kullanıcı oluşturulamadı.'));
     } finally {
       setAddUserLoading(false);
     }

@@ -21,7 +21,7 @@ interface PostReport {
   post: {
     id: string;
     title: string;
-    city?: any;
+    city?: string | { name?: string | null } | null;
     status: string;
     images?: Array<{ imageUrl: string; isPrimary?: boolean }>;
   } | null;
