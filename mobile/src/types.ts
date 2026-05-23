@@ -6,6 +6,7 @@ export type PostStatus = 'DRAFT' | 'ACTIVE' | 'PENDING' | 'ADOPTED' | 'CLOSED';
 export type RequestStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED';
 export type MessageStatus = 'SENT' | 'READ' | 'DELETED';
 export type ReportReason = 'SPAM' | 'INAPPROPRIATE' | 'SCAM' | 'OTHER';
+export type ReportStatus = 'OPEN' | 'REVIEWED' | 'DISMISSED' | 'REMOVED';
 export type NotificationType = 'REQUEST_CREATED' | 'REQUEST_APPROVED' | 'REQUEST_REJECTED' | 'NEW_MESSAGE' | 'SYSTEM';
 export type HousingType = 'DETACHED' | 'APARTMENT' | 'OTHER';
 
@@ -169,6 +170,23 @@ export interface NotificationItem {
   message: string;
   isRead?: boolean;
   createdAt?: string;
+}
+
+export interface ReportPostSummary {
+  id: string;
+  title: string;
+  city?: string | CityItem | null;
+  status: PostStatus | string;
+  images?: PostImage[];
+}
+
+export interface UserReport {
+  id: string;
+  reason: ReportReason | string;
+  description?: string | null;
+  status: ReportStatus | string;
+  createdAt: string;
+  post?: ReportPostSummary | null;
 }
 
 export interface AdminUser {
