@@ -4,7 +4,8 @@ interface UseSocketProps {
   userId?: string | null;
 }
 
-export function useSocket(props?: UseSocketProps) {
+export function useSocket(_props?: UseSocketProps) {
+  void _props;
   const { socket, isConnected } = useSocketContext();
   return { socket, isConnected };
 }

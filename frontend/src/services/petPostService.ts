@@ -22,6 +22,7 @@ export interface PetPost {
   };
   images?: Array<{ id?: string; imageUrl: string; isPrimary: boolean }>;
   owner?: { id?: string; fullName: string; email: string; profileImageUrl?: string };
+  adoptionRequests?: Array<{ id: string; status: string }>;
 }
 
 export interface PaginatedResponse<T> {

@@ -20,6 +20,7 @@ export function ImageUploadDropzone({ onFilesChange, onKeptImagesChange, maxFile
   const [dragActive, setDragActive] = useState(false);
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [keptImages, setKeptImages] = useState<ExistingImage[]>(initialImages);
+  const previewUrlsRef = useRef<Map<File, string>>(new Map());
 
   // Sync kept images only when initialImages content actually changes (not just reference)
   const prevInitialRef = useRef<ExistingImage[]>([]);
@@ -35,21 +36,21 @@ export function ImageUploadDropzone({ onFilesChange, onKeptImagesChange, maxFile
         onKeptImagesChange(initialImages.map((img) => img.url));
       }
     }
-  });
+  }, [initialImages, onKeptImagesChange]);
 
   // Derived previews — object URLs are created once per file and revoked on removal
   const selectedPreviews = useMemo(() => {
     return selectedFiles.map((file) => {
-      if (!(file as any)._preview) {
-        (file as any)._preview = URL.createObjectURL(file);
+      if (!previewUrlsRef.current.has(file)) {
+        previewUrlsRef.current.set(file, URL.createObjectURL(file));
       }
-      return (file as any)._preview as string;
+      return previewUrlsRef.current.get(file) || '';
     });
   }, [selectedFiles]);
 
   const previews = [...keptImages.map((img) => img.url), ...selectedPreviews];
 
-  const handleFiles = (newFiles: FileList | null) => {
+  const handleFiles = useCallback((newFiles: FileList | null) => {
     if (!newFiles) return;
 
     const filesArray = Array.from(newFiles);
@@ -67,7 +68,7 @@ export function ImageUploadDropzone({ onFilesChange, onKeptImagesChange, maxFile
     
     setSelectedFiles(newSelected);
     onFilesChange(newSelected);
-  };
+  }, [keptImages.length, maxFiles, onFilesChange, selectedFiles]);
 
   const onDrag = useCallback((e: React.DragEvent) => {
     e.preventDefault();
@@ -86,7 +87,7 @@ export function ImageUploadDropzone({ onFilesChange, onKeptImagesChange, maxFile
     if (e.dataTransfer.files && e.dataTransfer.files[0]) {
       handleFiles(e.dataTransfer.files);
     }
-  }, [selectedFiles, maxFiles]);
+  }, [handleFiles]);
 
   const removeFile = (indexToRemove: number) => {
     if (indexToRemove < keptImages.length) {
@@ -100,8 +101,12 @@ export function ImageUploadDropzone({ onFilesChange, onKeptImagesChange, maxFile
       // Remove a newly selected file
       const selectedIndex = indexToRemove - keptImages.length;
       const fileToRemove = selectedFiles[selectedIndex];
-      if ((fileToRemove as any)._preview) {
-        URL.revokeObjectURL((fileToRemove as any)._preview);
+      if (fileToRemove) {
+        const previewUrl = previewUrlsRef.current.get(fileToRemove);
+        if (previewUrl) {
+          URL.revokeObjectURL(previewUrl);
+          previewUrlsRef.current.delete(fileToRemove);
+        }
       }
       const updatedFiles = selectedFiles.filter((_, idx) => idx !== selectedIndex);
       setSelectedFiles(updatedFiles);

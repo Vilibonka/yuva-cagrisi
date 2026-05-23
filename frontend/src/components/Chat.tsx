@@ -22,6 +22,11 @@ interface BlockStatus {
   blockedByThem: boolean;
 }
 
+interface UserStatusResponse {
+  status: 'online' | 'offline';
+  lastSeenAt?: string | null;
+}
+
 interface ChatProps {
   conversationId: string;
   currentUserId: string;
@@ -109,10 +114,10 @@ export default function Chat({
     // Join conversation & fetch presence
     socket.emit('joinConversation', { conversationId });
     if (otherUserId) {
-      socket.emit('getUserStatus', { userId: otherUserId }, (res: any) => {
+      socket.emit('getUserStatus', { userId: otherUserId }, (res?: UserStatusResponse) => {
         if (res) {
           setOtherStatus(res.status);
-          setOtherLastSeen(res.lastSeenAt);
+          setOtherLastSeen(res.lastSeenAt ?? null);
         }
       });
     }

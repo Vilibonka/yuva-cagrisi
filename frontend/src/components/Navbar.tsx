@@ -4,7 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
-import { User, LogOut, Heart, Settings, PlusSquare, LayoutDashboard, Bell, MessageSquare, X, Clock, Info, Shield, AlertTriangle, PawPrint } from 'lucide-react';
+import { User, LogOut, Heart, PlusSquare, LayoutDashboard, Bell, MessageSquare, X, Clock, Info, Shield, AlertTriangle, PawPrint } from 'lucide-react';
 import { useSocket } from '@/hooks/useSocket';
 import toast from 'react-hot-toast';
 import api from '@/api';

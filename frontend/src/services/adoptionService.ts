@@ -27,7 +27,7 @@ export interface AdoptionRequest {
   post?: {
     id: string;
     title: string;
-    city?: any;
+    city?: string | { name?: string | null } | null;
     images?: Array<{ imageUrl: string; isPrimary: boolean }>;
   };
   applicant?: {

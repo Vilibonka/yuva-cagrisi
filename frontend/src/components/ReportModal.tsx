@@ -11,6 +11,12 @@ interface ReportModalProps {
 
 type ModalStatus = 'IDLE' | 'LOADING' | 'SUCCESS' | 'ERROR';
 
+function getErrorMessage(error: unknown, fallback: string) {
+  const response = (error as { response?: { data?: { message?: string | string[] } } }).response;
+  const message = response?.data?.message;
+  return Array.isArray(message) ? message.join(', ') : message || fallback;
+}
+
 export default function ReportModal({ postId, isOpen, onClose }: ReportModalProps) {
   const [reason, setReason] = useState('SPAM');
   const [description, setDescription] = useState('');
@@ -33,8 +39,8 @@ export default function ReportModal({ postId, isOpen, onClose }: ReportModalProp
       await api.post(`/reports/${postId}`, { reason, description });
       setStatus('SUCCESS');
       closeTimerRef.current = setTimeout(() => onClose(), 2000);
-    } catch (err: any) {
-      setErrorMsg(err.response?.data?.message || 'Şikayet gönderilemedi.');
+    } catch (err: unknown) {
+      setErrorMsg(getErrorMessage(err, 'Şikayet gönderilemedi.'));
       setStatus('ERROR');
     }
   };

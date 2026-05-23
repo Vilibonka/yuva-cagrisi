@@ -10,6 +10,36 @@ import { useAuth } from "@/context/AuthContext";
 import ListingForm, { ListingFormValues } from "@/components/listings/ListingForm";
 import { ExistingImage } from "@/components/listings/ImageUploadDropzone";
 
+interface PostImageResponse {
+  id: string;
+  imageUrl: string;
+}
+
+interface EditPostResponse {
+  postType: ListingFormValues["postType"];
+  title?: string;
+  description?: string;
+  city?: string;
+  district?: string | null;
+  addressNote?: string | null;
+  isUrgent?: boolean;
+  images?: PostImageResponse[];
+  pet: {
+    name?: string | null;
+    species?: string | null;
+    breed?: string | null;
+    gender?: string | null;
+    estimatedAgeMonths?: number | null;
+    size?: ListingFormValues["size"] | null;
+    color?: string | null;
+    healthSummary?: string | null;
+    vaccinationSummary?: string | null;
+    isNeutered?: boolean | null;
+    temperament?: string | null;
+    specialNeedsNote?: string | null;
+  };
+}
+
 export default function EditListingPage({ params }: { params: { id: string } }) {
   const { user, isLoading: authLoading } = useAuth();
   const [isFetching, setIsFetching] = useState(true);
@@ -23,13 +53,13 @@ export default function EditListingPage({ params }: { params: { id: string } }) 
 
     const loadData = async () => {
       try {
-        const postRes = await api.get(`/pet-posts/${params.id}`);
+        const postRes = await api.get<EditPostResponse>(`/pet-posts/${params.id}`);
         const postData = postRes.data;
         const pet = postData.pet;
 
         // Map Age
-        let mappedAge: "Baby" | "Young" | "Adult" | "Senior" | "" = "";
-        if (pet.estimatedAgeMonths !== null) {
+        let mappedAge: ListingFormValues["age"] = "Adult";
+        if (pet.estimatedAgeMonths != null) {
           if (pet.estimatedAgeMonths <= 6) mappedAge = "Baby";
           else if (pet.estimatedAgeMonths <= 24) mappedAge = "Young";
           else if (pet.estimatedAgeMonths <= 84) mappedAge = "Adult";
@@ -51,7 +81,7 @@ export default function EditListingPage({ params }: { params: { id: string } }) 
         const isVaccinated = pet.healthSummary?.includes("Aşılı") || false;
 
         if (postData.images && postData.images.length > 0) {
-          const imgs = postData.images.map((img: any) => ({
+          const imgs = postData.images.map((img) => ({
             id: img.id,
             url: img.imageUrl,
           }));
@@ -60,10 +90,11 @@ export default function EditListingPage({ params }: { params: { id: string } }) 
 
         setDefaultValues({
           postType: postData.postType,
+          title: postData.title || "",
           name: pet.name || undefined,
           species: mappedSpecies,
           breed: pet.breed || undefined,
-          age: mappedAge as any,
+          age: mappedAge,
           gender: mappedGender,
           isNeutered: pet.isNeutered || false,
           isVaccinated: isVaccinated,
