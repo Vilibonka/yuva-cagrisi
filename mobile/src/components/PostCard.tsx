@@ -69,7 +69,9 @@ export function PostCard({ post, isFavorite, onPress, onToggleFavorite }: PostCa
           <View style={styles.footer}>
             <View style={styles.location}>
               <MapPin color={colors.primary} size={15} />
-              <Text numberOfLines={1} style={styles.meta}>{post.city}</Text>
+              <Text numberOfLines={1} style={styles.meta}>
+                {typeof post.city === 'object' && post.city ? (post.city as any).name : (post.city || 'Bilinmiyor')}
+              </Text>
             </View>
             {post.owner ? (
               <View style={styles.owner}>

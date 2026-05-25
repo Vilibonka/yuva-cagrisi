@@ -21,7 +21,7 @@ import { useAuth } from '@/context/AuthContext';
 import { buildImageUrl } from '@/lib/config';
 
 export default function ProfileScreen() {
-  const { user, isLoading, isAuthenticated, logout } = useAuth();
+  const { user, isLoading, isAuthenticated } = useAuth();
   const bottomPadding = useSafeBottomPadding(28);
 
   React.useEffect(() => {
@@ -38,10 +38,6 @@ export default function ProfileScreen() {
   if (isLoading) return <LoadingState label="Profil açılıyor..." />;
   if (!isAuthenticated || user?.role === 'ADMIN') return <LoadingState label="Yönlendiriliyor..." />;
 
-  const signOut = async () => {
-    await logout();
-    router.replace('/');
-  };
   const avatarUrl = buildImageUrl(user?.profileImageUrl);
 
   return (
@@ -74,7 +70,7 @@ export default function ProfileScreen() {
         </View>
       </Section>
 
-      <Button title="Çıkış Yap" variant="danger" icon={<LogOut color="#fff" size={18} />} onPress={signOut} />
+      <Button title="Çıkış Yap" variant="danger" icon={<LogOut color="#fff" size={18} />} onPress={() => router.push('/profile-accounts' as never)} />
     </ScrollView>
   );
 }

@@ -26,8 +26,6 @@ const settingsSchema = z.object({
   city: optionalTrimmedText('Şehir', 100),
   district: optionalTrimmedText('İlçe', 100),
   biography: optionalTrimmedText('Biyografi', 1000),
-  showReadReceipts: z.boolean(),
-  showLastSeen: z.boolean(),
 });
 
 type SettingsFormValues = z.infer<typeof settingsSchema>;
@@ -38,8 +36,6 @@ const defaults: SettingsFormValues = {
   city: '',
   district: '',
   biography: '',
-  showReadReceipts: true,
-  showLastSeen: true,
 };
 
 export default function ProfileSettingsScreen() {
@@ -79,8 +75,6 @@ export default function ProfileSettingsScreen() {
       city: user.city || '',
       district: user.district || '',
       biography: user.biography || '',
-      showReadReceipts: user.showReadReceipts ?? true,
-      showLastSeen: user.showLastSeen ?? true,
     });
   }, [reset, user]);
 
@@ -100,8 +94,6 @@ export default function ProfileSettingsScreen() {
           city: data.city || '',
           district: data.district || '',
           biography: data.biography || '',
-          showReadReceipts: data.showReadReceipts ?? true,
-          showLastSeen: data.showLastSeen ?? true,
         });
       })
       .catch(() => undefined);
@@ -120,8 +112,6 @@ export default function ProfileSettingsScreen() {
         city: emptyToUndefined(values.city),
         district: emptyToUndefined(values.district),
         biography: emptyToUndefined(values.biography),
-        showReadReceipts: values.showReadReceipts,
-        showLastSeen: values.showLastSeen,
       });
 
       await updateUser({ ...user, ...data });
@@ -259,29 +249,10 @@ export default function ProfileSettingsScreen() {
               />
             )}
           />
-          <Controller
-            control={control}
-            name="showReadReceipts"
-            render={({ field: { onChange, value } }) => <ToggleRow label="Okundu bilgisini göster" value={value} onChange={onChange} />}
-          />
-          <Controller
-            control={control}
-            name="showLastSeen"
-            render={({ field: { onChange, value } }) => <ToggleRow label="Son görülme bilgisini göster" value={value} onChange={onChange} />}
-          />
           <Button title="Değişiklikleri Kaydet" loading={isSubmitting} onPress={submit} />
         </Section>
       </ScrollView>
     </KeyboardAvoidingView>
-  );
-}
-
-function ToggleRow({ label, value, onChange }: { label: string; value: boolean; onChange: (value: boolean) => void }) {
-  return (
-    <Pressable style={[styles.toggle, value && styles.toggleActive]} onPress={() => onChange(!value)}>
-      <Text style={[styles.toggleText, value && styles.toggleTextActive]}>{label}</Text>
-      <Text style={[styles.togglePill, value && styles.togglePillActive]}>{value ? 'Açık' : 'Kapalı'}</Text>
-    </Pressable>
   );
 }
 

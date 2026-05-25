@@ -125,7 +125,7 @@ export class UsersService {
     }
 
     async getSavedPosts(userId: string) {
-        return this.prisma.savedPost.findMany({
+        const savedPosts = await this.prisma.savedPost.findMany({
             where: { userId },
             include: {
                 post: {
@@ -138,5 +138,15 @@ export class UsersService {
             },
             orderBy: { createdAt: 'desc' }
         });
+
+        return savedPosts.map((sp) => ({
+            ...sp,
+            post: sp.post
+                ? {
+                      ...sp.post,
+                      city: (sp.post.city as any)?.name || 'Bilinmiyor',
+                  }
+                : null,
+        }));
     }
 }

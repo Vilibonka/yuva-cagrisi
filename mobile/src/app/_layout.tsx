@@ -44,6 +44,7 @@ export default function RootLayout() {
                 <Stack.Screen name="profile-settings" options={{ title: 'Profil Ayarları' }} />
                 <Stack.Screen name="profile-privacy" options={{ title: 'Gizlilik ve Güvenlik' }} />
                 <Stack.Screen name="profile-reports" options={{ title: 'Şikayetlerim' }} />
+                <Stack.Screen name="profile-accounts" options={{ title: 'Oturum ve Hesap Yönetimi' }} />
                 <Stack.Screen name="notifications" options={{ title: 'Bildirimler' }} />
                 <Stack.Screen name="listings/edit/[id]" options={{ title: 'İlanı Düzenle' }} />
                 <Stack.Screen name="post/[id]" options={{ title: 'İlan Detayı' }} />

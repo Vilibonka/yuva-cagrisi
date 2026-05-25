@@ -2,7 +2,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
-import { AlertTriangle, FileText, PlusSquare, Search, ShieldCheck, Trash2, UserPlus, Users, X } from 'lucide-react-native';
+import { AlertTriangle, FileText, LogOut, PlusSquare, Search, ShieldCheck, Trash2, UserPlus, Users, X } from 'lucide-react-native';
 
 import { Badge, Button, EmptyState, ErrorState, LoadingState, MetricCard, Notice, SkeletonList, colors, useToast } from '@/components/Design';
 import { useAuth } from '@/context/AuthContext';
@@ -179,8 +179,17 @@ export default function AdminScreen() {
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.primary} />}
     >
       <LinearGradient colors={['#f97316', '#fb923c', '#f59e0b']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
-        <View style={styles.heroIcon}>
-          <ShieldCheck color="#fff" size={26} />
+        <View style={styles.heroHeader}>
+          <View style={styles.heroIcon}>
+            <ShieldCheck color="#fff" size={26} />
+          </View>
+          <Pressable
+            style={({ pressed }) => [styles.logoutButton, pressed && { opacity: 0.8 }]}
+            onPress={() => router.push('/profile-accounts' as never)}
+          >
+            <LogOut color="#fff" size={18} />
+            <Text style={styles.logoutButtonText}>Çıkış Yap</Text>
+          </Pressable>
         </View>
         <Text style={styles.heroTitle}>Yönetim Paneli</Text>
         <Text style={styles.heroText}>Hoş geldin, {user.fullName}. Kullanıcıları, ilanları ve şikayetleri buradan yönet.</Text>
@@ -574,6 +583,25 @@ function AdminInput({
 const styles = StyleSheet.create({
   container: { gap: 16, padding: 16, paddingBottom: 32 },
   hero: { borderRadius: 28, overflow: 'hidden', padding: 20 },
+  heroHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  logoutButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+    borderRadius: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    gap: 6,
+  },
+  logoutButtonText: {
+    color: '#fff',
+    fontSize: 13,
+    fontWeight: '900',
+  },
   heroIcon: {
     alignItems: 'center',
     backgroundColor: 'rgba(255,255,255,0.2)',
